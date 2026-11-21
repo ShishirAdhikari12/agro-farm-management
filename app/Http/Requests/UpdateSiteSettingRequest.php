@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+
+class UpdateSiteSettingRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'farm_name' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+
+            'tagline' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'logo' => [
+                'nullable',
+                'image',
+                'max:2048',
+            ],
+
+            'favicon' => [
+                'nullable',
+                'image',
+                'max:512',
+            ],
+
+            'hero_title' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'hero_subtitle' => [
+                'nullable',
+                'string',
+            ],
+
+            'hero_image' => [
+                'nullable',
+                'image',
+                'max:10240',
+            ],
+
+            'phone' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+
+            'email' => [
+                'nullable',
+                'email',
+                'max:255',
+            ],
+
+            'website' => [
+                'nullable',
+                'url',
+                'max:255',
+            ],
+
+            'address' => [
+                'nullable',
+                'string',
+            ],
+
+            'facebook' => [
+                'nullable',
+                'url',
+                'max:255',
+            ],
+
+            'instagram' => [
+                'nullable',
+                'url',
+                'max:255',
+            ],
+
+            'youtube' => [
+                'nullable',
+                'url',
+                'max:255',
+            ],
+
+            'tiktok' => [
+                'nullable',
+                'url',
+                'max:255',
+            ],
+
+            'whatsapp' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+        ];
+    }
+}
