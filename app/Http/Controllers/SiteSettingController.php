@@ -9,18 +9,15 @@ use Inertia\Inertia;
 
 class SiteSettingController extends Controller
 {
-
     /**
      * Show the form for editing the specified resource.
      */
     public function edit(SiteSetting $siteSetting)
     {
-        $settings = SiteSetting::firstOrCreate([
-            'farm_name' => 'Sirjanshil',
-        ]);
+        $settings = $this->siteSettings();
 
         return Inertia::render('siteSettings/Edit', [
-            'settings' => [
+            'siteSettings' => [
                 ...$settings->toArray(),
 
                 'logo' => $settings->getFirstMediaUrl('logo') ?: null,
@@ -36,19 +33,13 @@ class SiteSettingController extends Controller
      */
     public function update(UpdateSiteSettingRequest $request)
     {
-        $settings = SiteSetting::firstOrCreate([
-            'farm_name' => 'Sirjanshil',
-        ]);
+        $settings = $this->siteSettings();
 
-        // Update text fields
-        $settings->update(
-            $request->safe()->except([
-                'logo',
-                'favicon',
-                'hero_image',
-            ])
-        );
+        $data = $request->validated();
+        unset($data['logo'], $data['favicon'], $data['hero_image']);
 
+        $settings->fill($data);
+        $settings->save();
 
         // Logo upload
         if ($request->hasFile('logo')) {
@@ -57,14 +48,12 @@ class SiteSettingController extends Controller
                 ->toMediaCollection('logo');
         }
 
-
         // Favicon upload
         if ($request->hasFile('favicon')) {
             $settings
                 ->addMediaFromRequest('favicon')
                 ->toMediaCollection('favicon');
         }
-
 
         // Hero upload
         if ($request->hasFile('hero_image')) {
@@ -73,8 +62,12 @@ class SiteSettingController extends Controller
                 ->toMediaCollection('hero');
         }
 
-
         return back()->with('success', 'Site settings updated.');
     }
 
+    private function siteSettings(): SiteSetting
+    {
+        return SiteSetting::query()->first()
+            ?? SiteSetting::create(['farm_name' => 'Sirjanshil']);
+    }
 }

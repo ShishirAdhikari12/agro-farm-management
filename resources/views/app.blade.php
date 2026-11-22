@@ -30,8 +30,12 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        @if ($page['props']['siteSettings']['favicon'] ?? null)
+            <link rel="icon" href="{{ $page['props']['siteSettings']['favicon'] }}" data-inertia="site-favicon">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any" data-inertia="site-favicon">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml" data-inertia="site-favicon-svg">
+        @endif
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @fonts

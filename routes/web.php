@@ -11,10 +11,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('site-settings', [SiteSettingController::class, 'edit'])
-        ->name('siteSettings.edit');
+        ->name('siteSettingsRoutes.edit');
 
     Route::put('site-settings', [SiteSettingController::class, 'update'])
-        ->name('siteSettings.update');
+        ->name('siteSettingsRoutes.update');
 });
 
 require __DIR__.'/settings.php';

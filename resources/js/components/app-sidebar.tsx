@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard, } from '@/routes';
 import type { NavItem } from '@/types';
-import siteSettings from '@/routes/siteSettings';
+import siteSettingsRoutes from '@/routes/siteSettingsRoutes';
 
 const mainNavItems: NavItem[] = [
     {
@@ -24,8 +24,8 @@ const mainNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
-        title: 'Settings',
-        href: siteSettings.edit(),
+        title: 'Site Settings',
+        href: siteSettingsRoutes.edit(),
         icon: Settings,
     },
 ];
@@ -49,7 +49,11 @@ export function AppSidebar() {
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
+                        <SidebarMenuButton
+                            size="lg"
+                            className="h-auto min-h-12 items-start py-2"
+                            asChild
+                        >
                             <Link href={dashboard()} prefetch>
                                 <AppLogo />
                             </Link>

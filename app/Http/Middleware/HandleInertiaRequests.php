@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,9 +36,16 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $siteSettings = SiteSetting::query()->first();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'siteSettings' => [
+                'farm_name' => $siteSettings?->farm_name ?? 'Sirjanshil',
+                'logo' => $siteSettings?->getFirstMediaUrl('logo') ?: null,
+                'favicon' => $siteSettings?->getFirstMediaUrl('favicon') ?: null,
+            ],
             'auth' => [
                 'user' => $request->user(),
             ],
