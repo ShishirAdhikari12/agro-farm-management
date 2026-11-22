@@ -20,7 +20,7 @@ class SiteSettingController extends Controller
     {
         $settings = $this->siteSettings();
 
-        return Inertia::render('siteSettings/Edit', [
+        return Inertia::render('admin/siteSettings/Edit', [
             'siteSettings' => [
                 ...$settings->toArray(),
 

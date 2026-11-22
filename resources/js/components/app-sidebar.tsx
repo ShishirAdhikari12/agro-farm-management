@@ -13,9 +13,10 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard, } from '@/routes';
+import { dashboard } from '@/routes/admin';
 import type { NavItem } from '@/types';
-import siteSettingsRoutes from '@/routes/siteSettingsRoutes';
+// import siteSettingsRoutes from '@/routes/siteSettingsRoutes';
+import siteSettingsRoutes from '@/routes/admin/siteSettingsRoutes';
 
 const mainNavItems: NavItem[] = [
     {

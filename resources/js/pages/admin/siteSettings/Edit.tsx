@@ -1,6 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { SiteSetting } from '@/types/site-settings';
-import siteSettingsRoutes from '@/routes/siteSettingsRoutes';
+import siteSettingsRoutes from '@/routes/admin/siteSettingsRoutes';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -78,7 +78,7 @@ export default function Edit({ siteSettings }: Props) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    form.put('/site-settings');
+    form.put('/admin/site-settings');
   };
   return (
     <>

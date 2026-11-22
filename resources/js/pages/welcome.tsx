@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import SiteFavicon from '@/components/site-favicon';
-import { dashboard, login } from '@/routes';
+import { login } from '@/routes';
+import { dashboard } from '@/routes/admin';
 import { register } from '@/routes';
 
 export default function Welcome() {

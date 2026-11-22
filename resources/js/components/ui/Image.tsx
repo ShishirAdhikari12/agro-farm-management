@@ -22,11 +22,20 @@ export function Image({
 }: ImageProps) {
   const [loaded, setLoaded] = React.useState(false);
   const [error, setError] = React.useState(false);
+  const imageRef = React.useRef<HTMLImageElement>(null);
 
   React.useEffect(() => {
     setLoaded(false);
     setError(false);
   }, [src]);
+
+  React.useEffect(() => {
+    const image = imageRef.current;
+
+    if (src && !error && image?.complete && image.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src, error]);
 
   if (!src || error) {
     return (
@@ -55,6 +64,7 @@ export function Image({
       )}
 
       <img
+        ref={imageRef}
         {...props}
         {...imgProps}
         src={src}
