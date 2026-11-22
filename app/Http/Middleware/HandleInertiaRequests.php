@@ -42,9 +42,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'siteSettings' => [
-                'farm_name' => $siteSettings?->farm_name ?? 'Sirjanshil',
-                'logo' => $siteSettings?->getFirstMediaUrl('logo', 'logo') ?: null,
-                'favicon' => $siteSettings?->getFirstMediaUrl('favicon', 'favicon') ?: null,
+                'farm_name' => $siteSettings->farm_name ?? 'Sirjanshil',
+                'logo' => $siteSettings?->getFirstMedia('logo')?->getAvailableUrl(['logo']),
+                'favicon' => $siteSettings?->getFirstMedia('favicon')?->getAvailableUrl(['favicon']),
             ],
             'auth' => [
                 'user' => $request->user(),

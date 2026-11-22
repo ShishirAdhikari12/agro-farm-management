@@ -44,40 +44,46 @@ test('site settings can be updated without creating duplicate records', function
     expect($settings->email)->toBe('farm@example.com');
 });
 
-test('uploaded site images are served as optimized webp conversions', function () {
+test('only optimized webp files are stored for uploaded site images', function () {
     Storage::fake('public');
 
     $user = User::factory()->create();
+    $uploads = [
+        'logo' => UploadedFile::fake()->image('logo.jpg', 1000, 1000),
+        'favicon' => UploadedFile::fake()->image('favicon.png', 256, 256),
+        'hero_image' => UploadedFile::fake()->image('hero.jpg', 2400, 1600),
+    ];
 
     $this
         ->actingAs($user)
         ->put(route('siteSettingsRoutes.update'), [
             'farm_name' => 'Sirjanshil',
-            'logo' => UploadedFile::fake()->image('logo.jpg', 1000, 1000),
-            'favicon' => UploadedFile::fake()->image('favicon.png', 256, 256),
-            'hero_image' => UploadedFile::fake()->image('hero.jpg', 2400, 1600),
+            ...$uploads,
         ])
         ->assertSessionHasNoErrors();
 
     $settings = SiteSetting::query()->firstOrFail();
 
     foreach ([
-        'logo' => ['logo', 500],
-        'favicon' => ['favicon', 64],
-        'hero' => ['hero', 1920],
-    ] as $collection => [$conversion, $maxWidth]) {
+        'logo' => ['logo', 'logo', 500],
+        'favicon' => ['favicon', 'favicon', 64],
+        'hero' => ['hero_image', 'hero', 1920],
+    ] as $collection => [$upload, $conversion, $maxWidth]) {
         $media = $settings->getFirstMedia($collection);
 
         expect($media)->not->toBeNull();
-        expect($media->hasGeneratedConversion($conversion))->toBeTrue();
+        expect($media->mime_type)->toBe('image/webp');
+        expect(pathinfo($media->getPath(), PATHINFO_EXTENSION))->toBe('webp');
+        expect($media->hasGeneratedConversion($conversion))->toBeFalse();
 
-        $convertedImage = getimagesize($media->getPath($conversion));
+        $optimizedImage = getimagesize($media->getPath());
 
-        expect($convertedImage['mime'])->toBe('image/webp');
-        expect($convertedImage[0])->toBeLessThanOrEqual($maxWidth);
-        expect(filesize($media->getPath($conversion)))
-            ->toBeLessThan(filesize($media->getPath()));
+        expect($optimizedImage['mime'])->toBe('image/webp');
+        expect($optimizedImage[0])->toBeLessThanOrEqual($maxWidth);
+        expect(filesize($media->getPath()))->toBeLessThan($uploads[$upload]->getSize());
     }
+
+    expect(Storage::disk('public')->allFiles())->toHaveCount(3);
 });
 
 test('example', function () {

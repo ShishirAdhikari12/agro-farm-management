@@ -4,15 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateSiteSettingRequest;
 use App\Models\SiteSetting;
-// use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Inertia\Inertia;
+use Inertia\Response;
+use RuntimeException;
+use Spatie\Image\Image;
 
 class SiteSettingController extends Controller
 {
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(SiteSetting $siteSetting)
+    public function edit(SiteSetting $siteSetting): Response
     {
         $settings = $this->siteSettings();
 
@@ -20,9 +24,9 @@ class SiteSettingController extends Controller
             'siteSettings' => [
                 ...$settings->toArray(),
 
-                'logo' => $settings->getFirstMediaUrl('logo', 'logo') ?: null,
-                'favicon' => $settings->getFirstMediaUrl('favicon', 'favicon') ?: null,
-                'hero_image' => $settings->getFirstMediaUrl('hero', 'hero') ?: null,
+                'logo' => $this->imageUrl($settings, 'logo', 'logo'),
+                'favicon' => $this->imageUrl($settings, 'favicon', 'favicon'),
+                'hero_image' => $this->imageUrl($settings, 'hero', 'hero'),
             ],
         ]);
 
@@ -31,7 +35,7 @@ class SiteSettingController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateSiteSettingRequest $request)
+    public function update(UpdateSiteSettingRequest $request): RedirectResponse
     {
         $settings = $this->siteSettings();
 
@@ -41,25 +45,16 @@ class SiteSettingController extends Controller
         $settings->fill($data);
         $settings->save();
 
-        // Logo upload
-        if ($request->hasFile('logo')) {
-            $settings
-                ->addMediaFromRequest('logo')
-                ->toMediaCollection('logo');
+        if ($request->file('logo') instanceof UploadedFile) {
+            $this->storeOptimizedImage($settings, $request->file('logo'), 'logo', 500, 90);
         }
 
-        // Favicon upload
-        if ($request->hasFile('favicon')) {
-            $settings
-                ->addMediaFromRequest('favicon')
-                ->toMediaCollection('favicon');
+        if ($request->file('favicon') instanceof UploadedFile) {
+            $this->storeOptimizedImage($settings, $request->file('favicon'), 'favicon', 64, 90);
         }
 
-        // Hero upload
-        if ($request->hasFile('hero_image')) {
-            $settings
-                ->addMediaFromRequest('hero_image')
-                ->toMediaCollection('hero');
+        if ($request->file('hero_image') instanceof UploadedFile) {
+            $this->storeOptimizedImage($settings, $request->file('hero_image'), 'hero', 1920, 80);
         }
 
         return back()->with('success', 'Site settings updated.');
@@ -69,5 +64,47 @@ class SiteSettingController extends Controller
     {
         return SiteSetting::query()->first()
             ?? SiteSetting::create(['farm_name' => 'Sirjanshil']);
+    }
+
+    private function imageUrl(SiteSetting $settings, string $collection, string $conversion): ?string
+    {
+        return $settings->getFirstMedia($collection)?->getAvailableUrl([$conversion]);
+    }
+
+    private function storeOptimizedImage(
+        SiteSetting $settings,
+        UploadedFile $file,
+        string $collection,
+        int $maxWidth,
+        int $quality,
+    ): void {
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'site-setting-');
+
+        if ($temporaryPath === false) {
+            throw new RuntimeException('Unable to create a temporary file for image optimization.');
+        }
+
+        $optimizedPath = $temporaryPath.'.webp';
+
+        try {
+            Image::load($file->getPathname())
+                ->width($maxWidth)
+                ->format('webp')
+                ->quality($quality)
+                ->save($optimizedPath);
+
+            $settings
+                ->addMedia($optimizedPath)
+                ->usingFileName($collection.'.webp')
+                ->toMediaCollection($collection);
+        } finally {
+            if (file_exists($temporaryPath)) {
+                unlink($temporaryPath);
+            }
+
+            if (file_exists($optimizedPath)) {
+                unlink($optimizedPath);
+            }
+        }
     }
 }
