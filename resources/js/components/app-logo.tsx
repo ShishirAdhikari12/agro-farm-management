@@ -20,8 +20,8 @@ export default function AppLogo() {
                     </div>
                 }
             />
-            <div className="ml-1 grid min-w-0 flex-1 whitespace-normal text-left text-sm">
-                <span className="mb-0.5 block min-w-0 whitespace-normal leading-snug font-semibold [overflow-wrap:anywhere]">
+            <div className="ml-1 grid min-w-0 flex-1 text-left text-sm whitespace-normal">
+                <span className="mb-0.5 block min-w-0 leading-snug font-semibold [overflow-wrap:anywhere] whitespace-normal">
                     {farmName}
                 </span>
             </div>
