@@ -10,6 +10,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class SiteSetting extends Model implements HasMedia
 {
     use InteractsWithMedia;
+
     protected $fillable = [
         'farm_name',
         'tagline',
@@ -32,7 +33,6 @@ class SiteSetting extends Model implements HasMedia
         'tiktok',
         'whatsapp',
     ];
-
 
     public function registerMediaCollections(): void
     {
@@ -58,18 +58,21 @@ class SiteSetting extends Model implements HasMedia
             ->addMediaConversion('hero')
             ->width(1920)
             ->format('webp')
-            ->quality(80);
+            ->quality(80)
+            ->nonQueued();
 
         $this
             ->addMediaConversion('logo')
             ->width(500)
             ->format('webp')
-            ->quality(90);
+            ->quality(90)
+            ->nonQueued();
 
         $this
             ->addMediaConversion('favicon')
             ->width(64)
             ->format('webp')
-            ->quality(90);
+            ->quality(90)
+            ->nonQueued();
     }
 }

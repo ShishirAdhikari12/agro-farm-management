@@ -43,8 +43,8 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'siteSettings' => [
                 'farm_name' => $siteSettings?->farm_name ?? 'Sirjanshil',
-                'logo' => $siteSettings?->getFirstMediaUrl('logo') ?: null,
-                'favicon' => $siteSettings?->getFirstMediaUrl('favicon') ?: null,
+                'logo' => $siteSettings?->getFirstMediaUrl('logo', 'logo') ?: null,
+                'favicon' => $siteSettings?->getFirstMediaUrl('favicon', 'favicon') ?: null,
             ],
             'auth' => [
                 'user' => $request->user(),

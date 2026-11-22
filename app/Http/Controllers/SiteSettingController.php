@@ -20,9 +20,9 @@ class SiteSettingController extends Controller
             'siteSettings' => [
                 ...$settings->toArray(),
 
-                'logo' => $settings->getFirstMediaUrl('logo') ?: null,
-                'favicon' => $settings->getFirstMediaUrl('favicon') ?: null,
-                'hero_image' => $settings->getFirstMediaUrl('hero') ?: null,
+                'logo' => $settings->getFirstMediaUrl('logo', 'logo') ?: null,
+                'favicon' => $settings->getFirstMediaUrl('favicon', 'favicon') ?: null,
+                'hero_image' => $settings->getFirstMediaUrl('hero', 'hero') ?: null,
             ],
         ]);
 
