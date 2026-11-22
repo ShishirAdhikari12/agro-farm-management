@@ -5,21 +5,37 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import PublicLayout from '@/layouts/public-layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+// const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title, page) => {
+        const farmName =
+            (page.props.siteSettings as { farm_name: string }).farm_name;
+
+        return title ? `${title} - ${farmName}` : farmName;
+    },
+    
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
                 return null;
+
             case name.startsWith('auth/'):
                 return AuthLayout;
+
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
-            default:
+
+            case name.startsWith('admin/'):
                 return AppLayout;
+
+            case name.startsWith('public/'):
+                return PublicLayout;
+
+            default:
+                return null;
         }
     },
     strictMode: true,
