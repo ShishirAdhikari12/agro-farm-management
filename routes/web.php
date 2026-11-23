@@ -5,6 +5,7 @@ use App\Http\Controllers\SiteSettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'public/Home')->name('home');
+Route::inertia('/about', 'public/About')->name('about');
 
 
 Route::prefix('admin')

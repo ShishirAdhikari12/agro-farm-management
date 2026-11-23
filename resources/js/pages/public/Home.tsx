@@ -1,7 +1,6 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { dashboard } from '@/routes/admin';
-import { login, register } from '@/routes';
+import { Head, usePage } from '@inertiajs/react';
 import SiteFavicon from '@/components/site-favicon';
+
 
 type PageProps = {
     auth: {
@@ -10,6 +9,7 @@ type PageProps = {
 };
 
 export default function Home() {
+    const { siteSettings } = usePage().props;
     const { auth } = usePage<PageProps>().props;
 
     return (

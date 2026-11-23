@@ -12,19 +12,19 @@ export default function AppLogo() {
             <Image
                 src={logo ?? undefined}
                 alt={`${farmName} logo`}
-                className="size-8 shrink-0 rounded-md"
-                imgProps={{ className: 'size-8 rounded-md object-contain' }}
+                className="h-12 shrink-0 rounded-md"
+                imgProps={{ className: 'h-12 rounded-md object-contain' }}
                 fallback={
-                    <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                        <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
+                    <div className="flex size-12 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
+                        <AppLogoIcon className="size-10 fill-current text-white dark:text-black" />
                     </div>
                 }
             />
-            <div className="ml-1 grid min-w-0 flex-1 text-left text-sm whitespace-normal">
+            {/* <div className="ml-1 grid min-w-0 flex-1 text-left text-sm whitespace-normal">
                 <span className="mb-0.5 block min-w-0 leading-snug font-semibold [overflow-wrap:anywhere] whitespace-normal">
                     {farmName}
                 </span>
-            </div>
+            </div> */}
         </>
     );
 }
