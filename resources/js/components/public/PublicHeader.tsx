@@ -37,17 +37,19 @@ const PublicHeader = () => {
     <header className="h-fit w-full px-2 sm:px-4 md:px-6 lg:px-12 py-2 bg-card text-card-foreground border-b flex justify-between items-center">
 
       {/* logo */}
-      <div className='w-fit cursor-pointer'>
-        <Image
-          src={siteSettings.logo ?? undefined}
-          alt={`${siteSettings.farm_name} logo`}
-          className="h-10 sm:h-12 md:h-16 lg:h-20 shrink-0 rounded-md"
-          fallback={
-            <div className="size-10 sm:size-12 md:size-16 lg:size-20 shrink-0 rounded-md bg-muted">
-            </div>
-          }
-        />
-      </div>
+      <Link href={home()} >
+        <div className='w-fit cursor-pointer'>
+          <Image
+            src={siteSettings.logo ?? undefined}
+            alt={`${siteSettings.farm_name} logo`}
+            className="h-10 sm:h-12 md:h-16 lg:h-20 shrink-0 rounded-md"
+            fallback={
+              <div className="size-10 sm:size-12 md:size-16 lg:size-20 shrink-0 rounded-md bg-muted">
+              </div>
+            }
+          />
+        </div>
+      </Link>
 
       {/* navigation  */}
       <nav className='w-fit hidden lg:flex'>
