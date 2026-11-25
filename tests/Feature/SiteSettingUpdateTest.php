@@ -4,6 +4,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('site settings can be updated without creating duplicate records', function () {
     $user = User::factory()->create();
@@ -84,6 +85,32 @@ test('only optimized webp files are stored for uploaded site images', function (
     }
 
     expect(Storage::disk('public')->allFiles())->toHaveCount(3);
+});
+
+test('about page receives the configured hero image', function () {
+    Storage::fake('public');
+
+    $siteSettings = SiteSetting::create(['farm_name' => 'Sirjanshil']);
+    $siteSettings->addMedia(UploadedFile::fake()->image('hero.jpg', 2400, 1600))
+        ->toMediaCollection('hero');
+
+    $heroImage = $siteSettings->getFirstMedia('hero')->getAvailableUrl(['hero']);
+
+    $this->get(route('about'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/About')
+            ->where('hero_image', $heroImage),
+        );
+});
+
+test('about page handles a missing site setting', function () {
+    $this->get(route('about'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/About')
+            ->where('hero_image', null),
+        );
 });
 
 test('example', function () {

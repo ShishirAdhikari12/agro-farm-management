@@ -18,7 +18,6 @@ export default function Home({ siteSettings }: Props) {
 
             <main className='p-4 md:p-8 lg:p-12 lg:py-8 bg-background'>
                 <Hero siteSettings={siteSettings} />
-
             </main>
             {/* <Hero />
 

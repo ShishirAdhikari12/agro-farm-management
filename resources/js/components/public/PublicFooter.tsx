@@ -1,8 +1,89 @@
+import { Link, usePage } from '@inertiajs/react';
+import { about } from '@/routes';
+import type { SiteSetting } from '@/types/site-settings';
 
-const PublicFooter = () => {
-  return (
-    <div>footer</div>
-  )
+type FooterLink = {
+    label: string;
+    href?: string;
+};
+
+type FooterLinkGroupProps = {
+    title: string;
+    links: FooterLink[];
+};
+
+type PageProps = {
+    siteSettings: SiteSetting;
+};
+
+const exploreLinks: FooterLink[] = [
+    { label: 'Products' },
+    { label: 'Livestock' },
+    { label: 'Services' },
+    { label: 'Agro-tourism' },
+];
+
+const helpfulLinks: FooterLink[] = [
+    { label: 'About', href: about().url },
+    { label: 'Gallery' },
+    { label: 'FAQ' },
+    { label: 'Privacy policy' },
+];
+
+function FooterLinkGroup({ title, links }: FooterLinkGroupProps) {
+    return (
+        <nav aria-label={title}>
+            <h2 className="font-semibold">{title}</h2>
+            <ul className="mt-4 space-y-2 text-sm text-primary-foreground/80">
+                {links.map(({ label, href }) => (
+                    <li key={label}>
+                        {href ? (
+                            <Link
+                                href={href}
+                                className="transition-colors hover:text-primary-foreground"
+                            >
+                                {label}
+                            </Link>
+                        ) : (
+                            <span>{label}</span>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
 }
 
-export default PublicFooter
+export default function PublicFooter() {
+    const { url, props } = usePage<PageProps>();
+
+    if (!url.startsWith(about().url)) {
+        return <div>footer</div>;
+    }
+
+    const { farm_name: farmName } = props.siteSettings;
+
+    return (
+        <footer className="bg-primary text-primary-foreground">
+            <div className="mx-auto grid max-w-7xl gap-8 px-6 py-10 sm:grid-cols-3 sm:px-8 lg:px-12">
+                <div>
+                    <p className="text-lg font-semibold">{farmName}</p>
+                    <p className="mt-3 max-w-sm text-sm leading-relaxed text-primary-foreground/80">
+                        Agriculture, livestock and life on the land. Rooted in
+                        the hills of Nepal.
+                    </p>
+                </div>
+
+                <FooterLinkGroup title="Explore" links={exploreLinks} />
+                <FooterLinkGroup title="Helpful links" links={helpfulLinks} />
+            </div>
+
+            <div className="border-t border-primary-foreground/20 px-6 py-4 text-xs text-primary-foreground/80 sm:px-8 lg:px-12">
+                <p className="mx-auto max-w-7xl">
+                    &copy; {new Date().getFullYear()} {farmName}. All rights
+                    reserved.
+                </p>
+            </div>
+        </footer>
+    );
+}

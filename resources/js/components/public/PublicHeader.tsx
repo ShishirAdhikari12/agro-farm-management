@@ -34,7 +34,7 @@ const PublicHeader = () => {
   const { siteSettings } = usePage<PageProps>().props;
 
   return (
-    <header className="h-fit w-full px-2 sm:px-4 md:px-6 lg:px-12 py-2 bg-card text-card-foreground border-b flex justify-between items-center">
+    <header className="h-fit w-full px-2 sm:px-4 md:px-6 lg:px-12 py-2 bg-sidebar text-sidebar-foreground border-b flex justify-between items-center">
 
       {/* logo */}
       <Link href={home()} >

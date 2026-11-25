@@ -13,13 +13,13 @@ const Hero = ({ siteSettings }: Props) => {
 
   return (
     <main>
-      <Card className="p-0 rounded-lg sm:rounded-2xl md:rounded-3xl">
+      <Card className="p-0 rounded-lg sm:rounded-2xl md:rounded-3xl shadow-none border-none ">
         <div className="flex flex-col md:flex-row ">
           {/* left  */}
           <div className="p-4 md:p-8 lg:p-12 md:w-[50%] h-full z-10">
 
             {/* tagline  */}
-            <div className="w-fit rounded-full px-2 md:px-4 py-1 md:py-2 text-xs md:text-sm bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300 font-bold ">
+            <div className="w-fit rounded-full px-2 md:px-4 py-1 md:py-2 text-xs md:text-sm text-primary bg-primary-foreground font-bold ">
               {siteSettings.tagline}
             </div>
 
@@ -70,7 +70,7 @@ const Hero = ({ siteSettings }: Props) => {
               }
             />
             {/* Gradient overlay */}
-            <div className="md:hidden absolute inset-0 pointer-events-none bg-[linear-gradient(to_bottom,var(--background)_0%,var(--background)_15%,transparent_50%)]" />
+            <div className="md:hidden absolute inset-0 pointer-events-none bg-[linear-gradient(to_bottom,var(--card)_0%,var(--card)_15%,transparent_50%)]" />
 
           </div>
 
