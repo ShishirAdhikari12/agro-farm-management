@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import Image from '../ui/Image';
 import { Button } from '../ui/button';
 import { about, home } from '@/routes';
+import productRoutes from '@/routes/products';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '../ui/sheet';
 
@@ -21,6 +22,10 @@ const navItems = [
   {
     title: 'About',
     href: about(),
+  },
+  {
+    title: 'Products',
+    href: productRoutes.index(),
   },
 ];
 
@@ -55,7 +60,7 @@ const PublicHeader = () => {
       <nav className='w-fit hidden lg:flex'>
         {navItems.map((items) => (
 
-          <Link href={items.href}>
+          <Link key={items.title} href={items.href}>
             <Button
               variant="link"
               size="lg"
@@ -96,7 +101,7 @@ const PublicHeader = () => {
           <nav className='w-full pl-4 flex flex-col divide-y'>
             {navItems.map((items) => (
 
-              <Link href={items.href} >
+              <Link key={items.title} href={items.href} >
                 <Button
                   variant="link"
                   size="lg"

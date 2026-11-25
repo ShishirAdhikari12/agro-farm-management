@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Settings } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Package, Settings, Tags } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -14,6 +14,8 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes/admin';
+import categoryRoutes from '@/routes/admin/categories';
+import productRoutes from '@/routes/admin/products';
 import type { NavItem } from '@/types';
 // import siteSettingsRoutes from '@/routes/siteSettingsRoutes';
 import siteSettingsRoutes from '@/routes/admin/siteSettingsRoutes';
@@ -23,6 +25,16 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Products',
+        href: productRoutes.index(),
+        icon: Package,
+    },
+    {
+        title: 'Categories',
+        href: categoryRoutes.index(),
+        icon: Tags,
     },
     {
         title: 'Site Settings',

@@ -4,6 +4,7 @@ import { ArrowRight, Badge } from "lucide-react";
 import Image from "../ui/Image";
 import { Link } from "@inertiajs/react";
 import { Button } from "../ui/button";
+import productRoutes from '@/routes/products';
 
 type Props = {
   siteSettings: SiteSetting;
@@ -45,7 +46,7 @@ const Hero = ({ siteSettings }: Props) => {
               </div>
               
               <div className='w-full md:w-fit'>
-                <Link href={'/'}>
+                <Link href={productRoutes.index().url}>
                   <Button variant="outline" size="lg" className='cursor-pointer w-full border-2 border-secondary md:border-border md:border hover:bg-accent/50 '>
                     Explore products
                   </Button>

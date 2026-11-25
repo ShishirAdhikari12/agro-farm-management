@@ -1,0 +1,557 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ImagePlus, Star, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import Image from '@/components/ui/Image';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import categoryRoutes from '@/routes/admin/categories';
+import productImageRoutes from '@/routes/admin/products/images';
+import productRoutes from '@/routes/admin/products';
+
+type ExistingImage = {
+    id: number;
+    src: string | null;
+    thumbnail: string | null;
+    alt_text: string | null;
+};
+
+type ProductFormData = {
+    id: number;
+    category_id: number | null;
+    name: string;
+    slug: string;
+    short_description: string | null;
+    description: string | null;
+    price: string | null;
+    currency: string | null;
+    availability_status: string;
+    featured: boolean;
+    status: string;
+    seo_title: string | null;
+    seo_description: string | null;
+    images: ExistingImage[];
+};
+
+type Props = {
+    product: ProductFormData | null;
+    categories: { id: number; name: string }[];
+};
+
+export default function Form({ product, categories }: Props) {
+    const [slugEdited, setSlugEdited] = useState(Boolean(product));
+    const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+    const form = useForm({
+        name: product?.name ?? '',
+        slug: product?.slug ?? '',
+        category_id: product?.category_id ? String(product.category_id) : '',
+        short_description: product?.short_description ?? '',
+        description: product?.description ?? '',
+        price: product?.price ?? '',
+        currency: product?.currency ?? 'NPR',
+        availability_status: product?.availability_status ?? 'available',
+        featured: product?.featured ?? false,
+        status: product?.status ?? 'draft',
+        seo_title: product?.seo_title ?? '',
+        seo_description: product?.seo_description ?? '',
+        images: [] as File[],
+    });
+
+    useEffect(() => {
+        const previews = form.data.images.map((file) =>
+            URL.createObjectURL(file),
+        );
+        setImagePreviews(previews);
+
+        return () =>
+            previews.forEach((preview) => URL.revokeObjectURL(preview));
+    }, [form.data.images]);
+
+    function submit(status = form.data.status) {
+        const url = product
+            ? productRoutes.update({ product: product.id }).url
+            : productRoutes.store().url;
+
+        form.transform((data) => ({
+            ...data,
+            status,
+            ...(product ? { _method: 'put' } : {}),
+        }));
+        form.post(url, { forceFormData: true });
+    }
+
+    function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        submit();
+    }
+
+    function removeImage(imageId: number) {
+        if (product && window.confirm('Delete this product image?')) {
+            router.delete(
+                productImageRoutes.destroy({
+                    product: product.id,
+                    productImage: imageId,
+                }).url,
+                { preserveScroll: true },
+            );
+        }
+    }
+
+    return (
+        <>
+            <Head title={product ? 'Edit product' : 'Create product'} />
+            <div className="flex flex-col gap-6 p-4 sm:p-6">
+                <Heading
+                    title={product ? 'Edit product' : 'Create product'}
+                    description="Add a product to your public catalog."
+                />
+
+                <form
+                    onSubmit={handleSubmit}
+                    className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"
+                >
+                    <div className="space-y-6">
+                        <Card className="border-border bg-popover shadow-none">
+                            <CardHeader>
+                                <CardTitle>Product information</CardTitle>
+                            </CardHeader>
+                            <CardContent className="grid gap-5">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="name">Product name *</Label>
+                                    <Input
+                                        id="name"
+                                        value={form.data.name}
+                                        onChange={(event) => {
+                                            const name = event.target.value;
+                                            form.setData('name', name);
+                                            if (!slugEdited) {
+                                                form.setData(
+                                                    'slug',
+                                                    name
+                                                        .toLowerCase()
+                                                        .trim()
+                                                        .replace(
+                                                            /[^a-z0-9]+/g,
+                                                            '-',
+                                                        )
+                                                        .replace(/^-|-$/g, ''),
+                                                );
+                                            }
+                                        }}
+                                        required
+                                    />
+                                    <InputError message={form.errors.name} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="slug">URL slug *</Label>
+                                    <Input
+                                        id="slug"
+                                        value={form.data.slug}
+                                        onChange={(event) => {
+                                            setSlugEdited(true);
+                                            form.setData(
+                                                'slug',
+                                                event.target.value,
+                                            );
+                                        }}
+                                        required
+                                    />
+                                    <InputError message={form.errors.slug} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="short_description">
+                                        Short description
+                                    </Label>
+                                    <Textarea
+                                        id="short_description"
+                                        rows={2}
+                                        value={form.data.short_description}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'short_description',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.short_description}
+                                    />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="description">
+                                        Description
+                                    </Label>
+                                    <Textarea
+                                        id="description"
+                                        rows={5}
+                                        value={form.data.description}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'description',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.description}
+                                    />
+                                </div>
+                                <section className="space-y-3">
+                                    <div>
+                                        <h2 className="text-sm font-medium">
+                                            Product images
+                                        </h2>
+                                        <p className="text-xs text-muted-foreground">
+                                            Images are optimized to medium and
+                                            thumbnail sizes when uploaded.
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-3">
+                                        {product?.images.map((image) => (
+                                            <div
+                                                key={image.id}
+                                                className="relative"
+                                            >
+                                                <Image
+                                                    src={
+                                                        image.thumbnail ??
+                                                        image.src ??
+                                                        undefined
+                                                    }
+                                                    alt={
+                                                        image.alt_text ??
+                                                        product.name
+                                                    }
+                                                    className="size-20 rounded-md bg-sidebar-accent"
+                                                    imgProps={{
+                                                        className:
+                                                            'object-cover',
+                                                    }}
+                                                    fallback={
+                                                        <div className="size-20 rounded-md bg-sidebar-accent" />
+                                                    }
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    size="icon"
+                                                    variant="destructive"
+                                                    className="absolute -top-2 -right-2 size-7 rounded-full"
+                                                    aria-label="Delete product image"
+                                                    onClick={() =>
+                                                        removeImage(image.id)
+                                                    }
+                                                >
+                                                    <Trash2
+                                                        aria-hidden="true"
+                                                        className="size-3.5"
+                                                    />
+                                                </Button>
+                                            </div>
+                                        ))}
+                                        {imagePreviews.map((preview, index) => (
+                                            <Image
+                                                key={preview}
+                                                src={preview}
+                                                alt={`New product image ${index + 1}`}
+                                                className="size-20 rounded-md bg-sidebar-accent"
+                                                imgProps={{
+                                                    className: 'object-cover',
+                                                }}
+                                            />
+                                        ))}
+                                    </div>
+                                    <Label
+                                        htmlFor="images"
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+                                    >
+                                        <ImagePlus
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        Add images
+                                    </Label>
+                                    <Input
+                                        id="images"
+                                        className="sr-only"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        multiple
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'images',
+                                                Array.from(
+                                                    event.target.files ?? [],
+                                                ),
+                                            )
+                                        }
+                                    />
+                                    <InputError message={form.errors.images} />
+                                </section>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="border-border bg-popover shadow-none">
+                            <CardHeader>
+                                <CardTitle>Search engine preview</CardTitle>
+                                <CardDescription>
+                                    Optional title and description for search
+                                    results.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="grid gap-5">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="seo_title">SEO title</Label>
+                                    <Input
+                                        id="seo_title"
+                                        value={form.data.seo_title}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'seo_title',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.seo_title}
+                                    />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="seo_description">
+                                        SEO description
+                                    </Label>
+                                    <Textarea
+                                        id="seo_description"
+                                        value={form.data.seo_description}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'seo_description',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.seo_description}
+                                    />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    <Card className="border-border bg-popover shadow-none">
+                        <CardHeader>
+                            <CardTitle>Publishing</CardTitle>
+                            <CardDescription>
+                                Choose how this product appears in your catalog.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-5">
+                            <div className="grid gap-2">
+                                <Label htmlFor="status">Status</Label>
+                                <Select
+                                    value={form.data.status}
+                                    onValueChange={(value) =>
+                                        form.setData('status', value)
+                                    }
+                                >
+                                    <SelectTrigger id="status">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="draft">
+                                            Draft
+                                        </SelectItem>
+                                        <SelectItem value="published">
+                                            Published
+                                        </SelectItem>
+                                        <SelectItem value="archived">
+                                            Archived
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={form.errors.status} />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="category_id">Category</Label>
+                                <Select
+                                    value={form.data.category_id || 'none'}
+                                    onValueChange={(value) =>
+                                        form.setData(
+                                            'category_id',
+                                            value === 'none' ? '' : value,
+                                        )
+                                    }
+                                >
+                                    <SelectTrigger id="category_id">
+                                        <SelectValue placeholder="Choose a category" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">
+                                            No category
+                                        </SelectItem>
+                                        {categories.map((category) => (
+                                            <SelectItem
+                                                key={category.id}
+                                                value={String(category.id)}
+                                            >
+                                                {category.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={form.errors.category_id} />
+                                <Button
+                                    asChild
+                                    variant="link"
+                                    size="sm"
+                                    className="w-fit px-0"
+                                >
+                                    <Link href={categoryRoutes.create().url}>
+                                        Create a category
+                                    </Link>
+                                </Button>
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="availability_status">
+                                    Availability
+                                </Label>
+                                <Select
+                                    value={form.data.availability_status}
+                                    onValueChange={(value) =>
+                                        form.setData(
+                                            'availability_status',
+                                            value,
+                                        )
+                                    }
+                                >
+                                    <SelectTrigger id="availability_status">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="available">
+                                            Available
+                                        </SelectItem>
+                                        <SelectItem value="limited">
+                                            Limited
+                                        </SelectItem>
+                                        <SelectItem value="unavailable">
+                                            Unavailable
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError
+                                    message={form.errors.availability_status}
+                                />
+                            </div>
+                            <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="price">
+                                        Price (optional)
+                                    </Label>
+                                    <Input
+                                        id="price"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        value={form.data.price}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'price',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError message={form.errors.price} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="currency">Currency</Label>
+                                    <Input
+                                        id="currency"
+                                        maxLength={3}
+                                        value={form.data.currency}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'currency',
+                                                event.target.value.toUpperCase(),
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.currency}
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2 rounded-md bg-sidebar-accent p-3">
+                                <Checkbox
+                                    id="featured"
+                                    checked={form.data.featured}
+                                    onCheckedChange={(checked) =>
+                                        form.setData(
+                                            'featured',
+                                            checked === true,
+                                        )
+                                    }
+                                />
+                                <Label
+                                    htmlFor="featured"
+                                    className="flex items-center gap-2 text-sm"
+                                >
+                                    <Star
+                                        aria-hidden="true"
+                                        className="size-4 text-accent"
+                                    />
+                                    Feature on homepage
+                                </Label>
+                            </div>
+                            <p className="text-xs leading-relaxed text-muted-foreground">
+                                No checkout or payment is collected. Customers
+                                can contact the farm to inquire.
+                            </p>
+                            <div className="grid gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={form.processing}
+                                    onClick={() => submit('draft')}
+                                >
+                                    Save draft
+                                </Button>
+                                <Button
+                                    type="button"
+                                    disabled={form.processing}
+                                    onClick={() => submit('published')}
+                                >
+                                    {form.processing
+                                        ? 'Saving...'
+                                        : 'Publish product'}
+                                </Button>
+                            </div>
+                            <InputError message={form.errors.images} />
+                        </CardContent>
+                    </Card>
+                </form>
+            </div>
+        </>
+    );
+}
+
+Form.layout = {
+    breadcrumbs: [{ title: 'Products', href: productRoutes.index() }],
+};

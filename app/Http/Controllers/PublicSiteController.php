@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Product;
 use App\Models\SiteSetting;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -13,7 +14,7 @@ class PublicSiteController extends Controller
         return $settings->getFirstMedia($collection)?->getAvailableUrl([$conversion]);
     }
 
-    public function home()
+    public function home(): Response
     {
         $siteSettings = SiteSetting::first();
 
@@ -25,6 +26,26 @@ class PublicSiteController extends Controller
                 'favicon' => $this->imageUrl($siteSettings, 'favicon', 'favicon'),
                 'hero_image' => $this->imageUrl($siteSettings, 'hero', 'hero'),
             ] : null,
+            'featuredProducts' => Product::query()
+                ->where('featured', true)
+                ->where('status', 'published')
+                ->with(['category:id,name,slug', 'images.media'])
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->get()
+                ->map(fn (Product $product): array => [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'slug' => $product->slug,
+                    'short_description' => $product->short_description,
+                    'price' => $product->price,
+                    'currency' => $product->currency,
+                    'category' => $product->category?->name,
+                    'image' => $product->images->first()
+                        ?->getFirstMedia('images')
+                        ?->getUrl('thumbnail'),
+                ])
+                ->all(),
         ]);
     }
 

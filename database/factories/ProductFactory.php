@@ -1,0 +1,46 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
+
+/**
+ * @extends Factory<Product>
+ */
+class ProductFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        $name = fake()->unique()->words(3, true);
+
+        return [
+            'category_id' => Category::factory(),
+            'name' => ucfirst($name),
+            'slug' => Str::slug($name),
+            'short_description' => fake()->sentence(),
+            'description' => fake()->paragraph(),
+            'price' => fake()->randomFloat(2, 1, 200),
+            'currency' => 'NPR',
+            'availability_status' => 'available',
+            'featured' => false,
+            'status' => 'published',
+            'published_at' => now(),
+        ];
+    }
+
+    public function draft(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => 'draft',
+            'published_at' => null,
+        ]);
+    }
+}
