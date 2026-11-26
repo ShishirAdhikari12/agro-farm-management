@@ -54,29 +54,12 @@ class SiteSetting extends Model implements HasMedia
 
     public function registerMediaConversions(?Media $media = null): void
     {
-        if ($media?->mime_type === 'image/webp') {
-            return;
-        }
-
         $this
             ->addMediaConversion('hero')
+            ->performOnCollections('hero')
             ->nonQueued()
-            ->width(1920)
+            ->width(1280)
             ->format('webp')
-            ->quality(80);
-
-        $this
-            ->addMediaConversion('logo')
-            ->nonQueued()
-            ->width(500)
-            ->format('webp')
-            ->quality(90);
-
-        $this
-            ->addMediaConversion('favicon')
-            ->nonQueued()
-            ->width(64)
-            ->format('webp')
-            ->quality(90);
+            ->quality(60);
     }
 }

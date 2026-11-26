@@ -4,6 +4,19 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        @if ($page['props']['siteSettings']['favicon'] ?? null)
+            <link rel="icon" href="{{ $page['props']['siteSettings']['favicon'] }}" data-inertia="site-favicon">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any" data-inertia="site-favicon">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml" data-inertia="site-favicon-svg">
+        @endif
+        @if ($page['props']['siteSettings']['logo'] ?? null)
+            <link rel="preload" as="image" href="{{ $page['props']['siteSettings']['logo'] }}" fetchpriority="high">
+        @endif
+        @if (($page['component'] ?? null) === 'public/Home' && ($page['props']['siteSettings']['hero_image'] ?? null))
+            <link rel="preload" as="image" href="{{ $page['props']['siteSettings']['hero_image'] }}" fetchpriority="high">
+        @endif
+
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
@@ -30,12 +43,6 @@
             }
         </style>
 
-        @if ($page['props']['siteSettings']['favicon'] ?? null)
-            <link rel="icon" href="{{ $page['props']['siteSettings']['favicon'] }}" data-inertia="site-favicon">
-        @else
-            <link rel="icon" href="/favicon.ico" sizes="any" data-inertia="site-favicon">
-            <link rel="icon" href="/favicon.svg" type="image/svg+xml" data-inertia="site-favicon-svg">
-        @endif
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @fonts

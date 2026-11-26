@@ -15,8 +15,8 @@ test('site settings can be updated without creating duplicate records', function
 
     $response = $this
         ->actingAs($user)
-        ->from(route('siteSettingsRoutes.edit'))
-        ->put(route('siteSettingsRoutes.update'), [
+        ->from(route('admin.siteSettingsRoutes.edit'))
+        ->put(route('admin.siteSettingsRoutes.update'), [
             'farm_name' => 'Renamed Farm',
             'tagline' => 'Updated tagline',
             'hero_title' => 'Fresh vegetables',
@@ -34,7 +34,7 @@ test('site settings can be updated without creating duplicate records', function
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('siteSettingsRoutes.edit'));
+        ->assertRedirect(route('admin.siteSettingsRoutes.edit'));
 
     expect(SiteSetting::query()->count())->toBe(1);
 
@@ -57,7 +57,7 @@ test('only optimized webp files are stored for uploaded site images', function (
 
     $this
         ->actingAs($user)
-        ->put(route('siteSettingsRoutes.update'), [
+        ->put(route('admin.siteSettingsRoutes.update'), [
             'farm_name' => 'Sirjanshil',
             ...$uploads,
         ])
@@ -68,14 +68,14 @@ test('only optimized webp files are stored for uploaded site images', function (
     foreach ([
         'logo' => ['logo', 'logo', 500],
         'favicon' => ['favicon', 'favicon', 64],
-        'hero' => ['hero_image', 'hero', 1920],
+        'hero' => ['hero_image', 'hero', 1440],
     ] as $collection => [$upload, $conversion, $maxWidth]) {
         $media = $settings->getFirstMedia($collection);
 
         expect($media)->not->toBeNull();
         expect($media->mime_type)->toBe('image/webp');
         expect(pathinfo($media->getPath(), PATHINFO_EXTENSION))->toBe('webp');
-        expect($media->hasGeneratedConversion($conversion))->toBeFalse();
+        expect($media->hasGeneratedConversion($conversion))->toBe($collection === 'hero');
 
         $optimizedImage = getimagesize($media->getPath());
 
@@ -84,7 +84,12 @@ test('only optimized webp files are stored for uploaded site images', function (
         expect(filesize($media->getPath()))->toBeLessThan($uploads[$upload]->getSize());
     }
 
-    expect(Storage::disk('public')->allFiles())->toHaveCount(3);
+    $heroMedia = $settings->getFirstMedia('hero');
+    $heroConversion = getimagesize($heroMedia->getPath('hero'));
+
+    expect($heroConversion[0])->toBeLessThanOrEqual(1280);
+    expect(filesize($heroMedia->getPath('hero')))->toBeLessThan(filesize($heroMedia->getPath()));
+    expect(Storage::disk('public')->allFiles())->toHaveCount(4);
 });
 
 test('about page receives the configured hero image', function () {

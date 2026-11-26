@@ -62,6 +62,8 @@ const Hero = ({ siteSettings }: Props) => {
             <Image
               src={siteSettings.hero_image ?? undefined}
               alt={siteSettings.farm_name}
+              loading="eager"
+              fetchPriority="high"
               className="h-full w-full shrink-0 rounded-b-lg sm:rounded-b-2xl md:rounded-bl-none md:rounded-r-3xl "
               imgProps={{
                 className: "object-cover"

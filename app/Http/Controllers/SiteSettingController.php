@@ -54,7 +54,7 @@ class SiteSettingController extends Controller
         }
 
         if ($request->file('hero_image') instanceof UploadedFile) {
-            $this->storeOptimizedImage($settings, $request->file('hero_image'), 'hero', 1920, 80);
+            $this->storeOptimizedImage($settings, $request->file('hero_image'), 'hero', 1440, 72);
         }
 
         return back()->with('success', 'Site settings updated.');

@@ -57,6 +57,8 @@ const PublicHeader = () => {
                     <Image
                         src={siteSettings.logo ?? undefined}
                         alt={`${siteSettings.farm_name} logo`}
+                        loading="eager"
+                        fetchPriority="high"
                         className="h-10 shrink-0 rounded-md sm:h-12 md:h-16 lg:h-20"
                         fallback={
                             <div className="size-10 shrink-0 rounded-md bg-muted sm:size-12 md:size-16 lg:size-20"></div>
