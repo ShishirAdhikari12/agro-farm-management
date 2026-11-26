@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Livestock;
 use App\Models\Product;
 use App\Models\SiteSetting;
 use Inertia\Inertia;
@@ -43,7 +44,28 @@ class PublicSiteController extends Controller
                     'category' => $product->category?->name,
                     'image' => $product->images->first()
                         ?->getFirstMedia('images')
-                        ?->getUrl('thumbnail'),
+                        ?->getUrl(),
+                ])
+                ->all(),
+            'featuredLivestock' => Livestock::query()
+                ->where('featured', true)
+                ->where('status', 'published')
+                ->with(['category:id,name,slug', 'images.media'])
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->get()
+                ->map(fn (Livestock $animal): array => [
+                    'id' => $animal->id,
+                    'name' => $animal->name,
+                    'slug' => $animal->slug,
+                    'breed' => $animal->breed,
+                    'gender' => $animal->gender,
+                    'age' => $animal->age,
+                    'health_status' => $animal->health_status,
+                    'category' => $animal->category?->name,
+                    'image' => $animal->images->first()
+                        ?->getFirstMedia('images')
+                        ?->getUrl(),
                 ])
                 ->all(),
         ]);

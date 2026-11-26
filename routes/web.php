@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\LivestockCategoryController;
+use App\Http\Controllers\Admin\LivestockController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PublicLivestockController;
 use App\Http\Controllers\PublicProductController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SiteSettingController;
@@ -16,6 +19,10 @@ Route::get('/products', [PublicProductController::class, 'index'])
     ->name('products.index');
 Route::get('/products/{product:slug}', [PublicProductController::class, 'show'])
     ->name('products.show');
+Route::get('/livestock', [PublicLivestockController::class, 'index'])
+    ->name('livestock.index');
+Route::get('/livestock/{livestock:slug}', [PublicLivestockController::class, 'show'])
+    ->name('livestock.show');
 
 // Route::inertia('/', 'public/Home')->name('home');
 // Route::inertia('/about', 'public/About')->name('about');
@@ -29,7 +36,12 @@ Route::prefix('admin')
             ->name('dashboard');
 
         Route::resource('categories', CategoryController::class)->except(['show']);
-        Route::delete('products/{product}/images/{productImage}', [ProductController::class, 'destroyImage'])
+        Route::delete('livestock/{livestock}/images/{image}', [LivestockController::class, 'destroyImage'])
+            ->scopeBindings()
+            ->name('livestock.images.destroy');
+        Route::resource('livestock', LivestockController::class)->except(['show']);
+        Route::resource('livestock-categories', LivestockCategoryController::class)->except(['show']);
+        Route::delete('products/{product}/images/{image}', [ProductController::class, 'destroyImage'])
             ->scopeBindings()
             ->name('products.images.destroy');
         Route::resource('products', ProductController::class)->except(['show']);

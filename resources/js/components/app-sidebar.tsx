@@ -1,5 +1,13 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Package, Settings, Tags } from 'lucide-react';
+import {
+    Beef,
+    BookOpen,
+    FolderGit2,
+    LayoutGrid,
+    Package,
+    Settings,
+    Tags,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -15,6 +23,8 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes/admin';
 import categoryRoutes from '@/routes/admin/categories';
+import livestockCategoryRoutes from '@/routes/admin/livestock-categories';
+import livestockRoutes from '@/routes/admin/livestock';
 import productRoutes from '@/routes/admin/products';
 import type { NavItem } from '@/types';
 // import siteSettingsRoutes from '@/routes/siteSettingsRoutes';
@@ -34,6 +44,16 @@ const mainNavItems: NavItem[] = [
     {
         title: 'Categories',
         href: categoryRoutes.index(),
+        icon: Tags,
+    },
+    {
+        title: 'Livestock',
+        href: livestockRoutes.index(),
+        icon: Beef,
+    },
+    {
+        title: 'Livestock categories',
+        href: livestockCategoryRoutes.index(),
         icon: Tags,
     },
     {

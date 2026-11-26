@@ -1,9 +1,11 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ImagePlus, Star, Trash2 } from 'lucide-react';
+import { ImagePlus, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import Image from '@/components/ui/Image';
+import SortableImageGallery, {
+    type SortableImageItem,
+} from '@/components/SortableImageGallery';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -73,6 +75,9 @@ export default function Form({ product, categories }: Props) {
         seo_title: product?.seo_title ?? '',
         seo_description: product?.seo_description ?? '',
         images: [] as File[],
+        image_order: (product?.images ?? []).map(
+            (image) => `existing:${image.id}`,
+        ),
     });
 
     useEffect(() => {
@@ -84,6 +89,45 @@ export default function Form({ product, categories }: Props) {
         return () =>
             previews.forEach((preview) => URL.revokeObjectURL(preview));
     }, [form.data.images]);
+
+    const imageGalleryItems: SortableImageItem[] =
+        form.data.image_order.flatMap<SortableImageItem>((token) => {
+            const [type, identifier] = token.split(':');
+
+            if (type === 'existing' && product) {
+                const image = product.images.find(
+                    (candidate) => candidate.id === Number(identifier),
+                );
+
+                return image
+                    ? [
+                          {
+                              token,
+                              existingId: image.id,
+                              src: image.thumbnail ?? image.src,
+                              alt: image.alt_text ?? product.name,
+                          },
+                      ]
+                    : [];
+            }
+
+            if (type === 'upload') {
+                const index = Number(identifier);
+                const preview = imagePreviews[index];
+
+                return preview
+                    ? [
+                          {
+                              token,
+                              src: preview,
+                              alt: `New product image ${index + 1}`,
+                          },
+                      ]
+                    : [];
+            }
+
+            return [];
+        });
 
     function submit(status = form.data.status) {
         const url = product
@@ -108,9 +152,19 @@ export default function Form({ product, categories }: Props) {
             router.delete(
                 productImageRoutes.destroy({
                     product: product.id,
-                    productImage: imageId,
+                    image: imageId,
                 }).url,
-                { preserveScroll: true },
+                {
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        form.setData(
+                            'image_order',
+                            form.data.image_order.filter(
+                                (token) => token !== `existing:${imageId}`,
+                            ),
+                        );
+                    },
+                },
             );
         }
     }
@@ -221,63 +275,21 @@ export default function Form({ product, categories }: Props) {
                                         </h2>
                                         <p className="text-xs text-muted-foreground">
                                             Images are optimized to medium and
-                                            thumbnail sizes when uploaded.
+                                            thumbnail sizes when uploaded. Drag
+                                            images to reorder; the first image
+                                            is the primary thumbnail.
                                         </p>
                                     </div>
-                                    <div className="flex flex-wrap gap-3">
-                                        {product?.images.map((image) => (
-                                            <div
-                                                key={image.id}
-                                                className="relative"
-                                            >
-                                                <Image
-                                                    src={
-                                                        image.thumbnail ??
-                                                        image.src ??
-                                                        undefined
-                                                    }
-                                                    alt={
-                                                        image.alt_text ??
-                                                        product.name
-                                                    }
-                                                    className="size-20 rounded-md bg-sidebar-accent"
-                                                    imgProps={{
-                                                        className:
-                                                            'object-cover',
-                                                    }}
-                                                    fallback={
-                                                        <div className="size-20 rounded-md bg-sidebar-accent" />
-                                                    }
-                                                />
-                                                <Button
-                                                    type="button"
-                                                    size="icon"
-                                                    variant="destructive"
-                                                    className="absolute -top-2 -right-2 size-7 rounded-full"
-                                                    aria-label="Delete product image"
-                                                    onClick={() =>
-                                                        removeImage(image.id)
-                                                    }
-                                                >
-                                                    <Trash2
-                                                        aria-hidden="true"
-                                                        className="size-3.5"
-                                                    />
-                                                </Button>
-                                            </div>
-                                        ))}
-                                        {imagePreviews.map((preview, index) => (
-                                            <Image
-                                                key={preview}
-                                                src={preview}
-                                                alt={`New product image ${index + 1}`}
-                                                className="size-20 rounded-md bg-sidebar-accent"
-                                                imgProps={{
-                                                    className: 'object-cover',
-                                                }}
-                                            />
-                                        ))}
-                                    </div>
+                                    <SortableImageGallery
+                                        items={imageGalleryItems}
+                                        onReorder={(items) =>
+                                            form.setData(
+                                                'image_order',
+                                                items.map((item) => item.token),
+                                            )
+                                        }
+                                        onDelete={removeImage}
+                                    />
                                     <Label
                                         htmlFor="images"
                                         className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
@@ -294,14 +306,29 @@ export default function Form({ product, categories }: Props) {
                                         type="file"
                                         accept="image/jpeg,image/png,image/webp"
                                         multiple
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'images',
-                                                Array.from(
-                                                    event.target.files ?? [],
-                                                ),
-                                            )
-                                        }
+                                        onChange={(event) => {
+                                            const selectedFiles = Array.from(
+                                                event.currentTarget.files ?? [],
+                                            );
+                                            const firstUploadIndex =
+                                                form.data.images.length;
+
+                                            form.setData({
+                                                ...form.data,
+                                                images: [
+                                                    ...form.data.images,
+                                                    ...selectedFiles,
+                                                ],
+                                                image_order: [
+                                                    ...form.data.image_order,
+                                                    ...selectedFiles.map(
+                                                        (_, index) =>
+                                                            `upload:${firstUploadIndex + index}`,
+                                                    ),
+                                                ],
+                                            });
+                                            event.currentTarget.value = '';
+                                        }}
                                     />
                                     <InputError message={form.errors.images} />
                                 </section>

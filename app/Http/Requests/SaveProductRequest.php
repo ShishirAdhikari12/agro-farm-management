@@ -56,6 +56,8 @@ class SaveProductRequest extends FormRequest
             'seo_description' => ['nullable', 'string', 'max:5000'],
             'images' => ['sometimes', 'array', 'max:12'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'image_order' => ['sometimes', 'array'],
+            'image_order.*' => ['required', 'string', 'regex:/^(existing|upload):[0-9]+$/'],
         ];
     }
 }

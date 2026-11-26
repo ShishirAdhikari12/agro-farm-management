@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -90,12 +91,16 @@ class ProductController extends Controller
     {
         $data = $request->validated();
         $uploads = $data['images'] ?? [];
-        unset($data['images']);
+        $imageOrder = $data['image_order'] ?? null;
+        unset($data['images'], $data['image_order']);
+        if ($imageOrder !== null) {
+            $this->validateImageOrder([], $uploads, $imageOrder);
+        }
         $data['featured'] = $request->boolean('featured');
         $data['published_at'] = $data['status'] === 'published' ? now() : null;
 
         $product = DB::transaction(fn (): Product => Product::create($data));
-        $this->storeImages($product, $uploads);
+        $this->storeImages($product, $uploads, $imageOrder);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -141,14 +146,22 @@ class ProductController extends Controller
     {
         $data = $request->validated();
         $uploads = $data['images'] ?? [];
-        unset($data['images']);
+        $imageOrder = $data['image_order'] ?? null;
+        unset($data['images'], $data['image_order']);
+        if ($imageOrder !== null) {
+            $this->validateImageOrder(
+                $product->images()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+                $uploads,
+                $imageOrder,
+            );
+        }
         $data['featured'] = $request->boolean('featured');
         $data['published_at'] = $data['status'] === 'published'
             ? ($product->published_at ?? now())
             : null;
 
         DB::transaction(fn (): bool => $product->update($data));
-        $this->storeImages($product, $uploads);
+        $this->storeImages($product, $uploads, $imageOrder);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -167,9 +180,9 @@ class ProductController extends Controller
         return to_route('admin.products.index');
     }
 
-    public function destroyImage(Product $product, ProductImage $productImage): RedirectResponse
+    public function destroyImage(Product $product, ProductImage $image): RedirectResponse
     {
-        $product->images()->findOrFail($productImage->getKey())->delete();
+        $product->images()->findOrFail($image->getKey())->delete();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Product image deleted.']);
 
@@ -178,49 +191,127 @@ class ProductController extends Controller
 
     /**
      * @param  array<int, UploadedFile>  $uploads
+     * @param  array<int, string>|null  $imageOrder
      */
-    private function storeImages(Product $product, array $uploads): void
-    {
-        foreach ($uploads as $upload) {
-            $temporaryPath = tempnam(sys_get_temp_dir(), 'product-image-');
+    private function storeImages(
+        Product $product,
+        array $uploads,
+        ?array $imageOrder = null,
+    ): void {
+        if ($imageOrder === null) {
+            $imageOrder = $product->images()
+                ->get()
+                ->map(fn (ProductImage $image): string => 'existing:'.$image->id)
+                ->all();
 
-            if ($temporaryPath === false) {
-                throw new RuntimeException('Unable to create a temporary file for product image optimization.');
+            foreach (array_keys($uploads) as $uploadIndex) {
+                $imageOrder[] = 'upload:'.$uploadIndex;
+            }
+        }
+
+        foreach (array_values($imageOrder) as $sortOrder => $imageKey) {
+            [$type, $identifier] = explode(':', $imageKey, 2);
+
+            if ($type === 'existing') {
+                $product->images()
+                    ->findOrFail((int) $identifier)
+                    ->update(['sort_order' => $sortOrder]);
+
+                continue;
             }
 
-            $optimizedPath = $temporaryPath.'.webp';
-            $productImage = null;
-
-            try {
-                ImageProcessor::load($upload->getPathname())
-                    ->fit(Fit::Max, 1600, 1200)
-                    ->format('webp')
-                    ->quality(82)
-                    ->save($optimizedPath);
-
-                $productImage = $product->images()->create([
-                    'image_path' => '',
-                    'sort_order' => (int) $product->images()->max('sort_order') + 1,
+            $upload = $uploads[(int) $identifier] ?? null;
+            if (! $upload instanceof UploadedFile) {
+                throw ValidationException::withMessages([
+                    'image_order' => 'The image order does not match the selected images.',
                 ]);
+            }
 
-                $media = $productImage
-                    ->addMedia($optimizedPath)
-                    ->usingFileName('medium.webp')
-                    ->toMediaCollection('images');
+            $this->storeImage($product, $upload, $sortOrder);
+        }
+    }
 
-                $productImage->update(['image_path' => $media->getPathRelativeToRoot()]);
-            } catch (Throwable $exception) {
-                $productImage?->delete();
+    /**
+     * @param  array<int, int>  $existingImageIds
+     * @param  array<int, UploadedFile>  $uploads
+     * @param  array<int, string>  $imageOrder
+     */
+    private function validateImageOrder(
+        array $existingImageIds,
+        array $uploads,
+        array $imageOrder,
+    ): void {
+        $orderedExistingImageIds = [];
+        $orderedUploadIndices = [];
 
-                throw $exception;
-            } finally {
-                if (file_exists($temporaryPath)) {
-                    unlink($temporaryPath);
-                }
+        foreach ($imageOrder as $imageKey) {
+            [$type, $identifier] = explode(':', $imageKey, 2);
+            if ($type === 'existing') {
+                $orderedExistingImageIds[] = (int) $identifier;
+            } else {
+                $orderedUploadIndices[] = (int) $identifier;
+            }
+        }
 
-                if (file_exists($optimizedPath)) {
-                    unlink($optimizedPath);
-                }
+        $expectedUploadIndices = array_map('intval', array_keys($uploads));
+        sort($existingImageIds, SORT_NUMERIC);
+        sort($orderedExistingImageIds, SORT_NUMERIC);
+        sort($expectedUploadIndices, SORT_NUMERIC);
+        sort($orderedUploadIndices, SORT_NUMERIC);
+
+        if (
+            $existingImageIds !== $orderedExistingImageIds
+            || $expectedUploadIndices !== $orderedUploadIndices
+        ) {
+            throw ValidationException::withMessages([
+                'image_order' => 'The image order does not match the current images.',
+            ]);
+        }
+    }
+
+    private function storeImage(
+        Product $product,
+        UploadedFile $upload,
+        int $sortOrder,
+    ): void {
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'product-image-');
+
+        if ($temporaryPath === false) {
+            throw new RuntimeException('Unable to create a temporary file for product image optimization.');
+        }
+
+        $optimizedPath = $temporaryPath.'.webp';
+        $productImage = null;
+
+        try {
+            ImageProcessor::load($upload->getPathname())
+                ->fit(Fit::Max, 1600, 1200)
+                ->format('webp')
+                ->quality(82)
+                ->save($optimizedPath);
+
+            $productImage = $product->images()->create([
+                'image_path' => '',
+                'sort_order' => $sortOrder,
+            ]);
+
+            $media = $productImage
+                ->addMedia($optimizedPath)
+                ->usingFileName('medium.webp')
+                ->toMediaCollection('images');
+
+            $productImage->update(['image_path' => $media->getPathRelativeToRoot()]);
+        } catch (Throwable $exception) {
+            $productImage?->delete();
+
+            throw $exception;
+        } finally {
+            if (file_exists($temporaryPath)) {
+                unlink($temporaryPath);
+            }
+
+            if (file_exists($optimizedPath)) {
+                unlink($optimizedPath);
             }
         }
     }

@@ -36,7 +36,7 @@ class ProductImage extends Model implements HasMedia
     public function registerMediaConversions(?Media $media = null): void
     {
         $this->addMediaConversion('thumbnail')
-            ->fit(Fit::Crop, 320, 320)
+            ->fit(Fit::Max, 320, 320)
             ->format('webp')
             ->quality(72)
             ->nonQueued();

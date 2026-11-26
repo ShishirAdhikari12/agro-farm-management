@@ -43,7 +43,7 @@ class PublicProductController extends Controller
                 'currency' => $product->currency,
                 'availability_status' => $product->availability_status,
                 'category' => $product->category?->name,
-                'image' => $this->imageUrl($product->images->first(), 'thumbnail'),
+                'image' => $this->imageUrl($product->images->first()),
             ]);
 
         return Inertia::render('public/products/Index', [
@@ -89,7 +89,7 @@ class PublicProductController extends Controller
                 'price' => $recommendation->price,
                 'currency' => $recommendation->currency,
                 'category' => $recommendation->category?->name,
-                'image' => $this->imageUrl($recommendation->images->first(), 'thumbnail'),
+                'image' => $this->imageUrl($recommendation->images->first()),
             ]);
 
         return Inertia::render('public/products/Show', [

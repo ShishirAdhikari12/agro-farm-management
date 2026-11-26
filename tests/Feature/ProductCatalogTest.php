@@ -94,6 +94,7 @@ test('admin product results paginate twenty records at a time', function () {
 });
 
 test('admin can update and delete a product', function () {
+    Storage::fake('public');
     $user = User::factory()->create();
     $product = Product::factory()->create([
         'name' => 'Original product',
@@ -103,12 +104,14 @@ test('admin can update and delete a product', function () {
     ]);
 
     $this->actingAs($user)
-        ->put(route('admin.products.update', $product), [
+        ->post(route('admin.products.update', $product), [
             'name' => 'Updated product',
             'slug' => 'updated-product',
             'availability_status' => 'limited',
             'status' => 'archived',
             'featured' => true,
+            'images' => [UploadedFile::fake()->image('product-parent-delete.jpg', 800, 600)],
+            '_method' => 'put',
         ])
         ->assertRedirect(route('admin.products.index'));
 
@@ -122,10 +125,16 @@ test('admin can update and delete a product', function () {
         'published_at' => null,
     ]);
 
+    $image = ProductImage::query()->firstOrFail();
+    $media = $image->getFirstMedia('images');
+
     $this->delete(route('admin.products.destroy', $product))
         ->assertRedirect(route('admin.products.index'));
 
     $this->assertSoftDeleted('products', ['id' => $product->id]);
+    $this->assertDatabaseMissing('product_images', ['id' => $image->id]);
+    $this->assertDatabaseMissing('media', ['id' => $media->id]);
+    expect(Storage::disk('public')->allFiles())->toBe([]);
 });
 
 test('public products show only published results matching search and category', function () {
@@ -188,26 +197,126 @@ test('public visitors cannot view a draft product', function () {
 test('product images are stored as optimized medium and thumbnail webp files', function () {
     Storage::fake('public');
     $user = User::factory()->create();
-    $upload = UploadedFile::fake()->image('farm-produce.jpg', 2000, 1500);
+    $uploads = [
+        UploadedFile::fake()->image('farm-produce-first.jpg', 2000, 1500),
+        UploadedFile::fake()->image('farm-produce-second.jpg', 2000, 1500),
+    ];
 
     $this->actingAs($user)->post(route('admin.products.store'), [
         'name' => 'Seasonal produce',
         'slug' => 'seasonal-produce',
         'availability_status' => 'available',
         'status' => 'draft',
-        'images' => [$upload],
+        'images' => $uploads,
     ])->assertRedirect(route('admin.products.index'));
 
-    $image = ProductImage::query()->with('media')->firstOrFail();
+    $images = ProductImage::query()->with('media')->get();
+
+    expect($images)->toHaveCount(2);
+    foreach ($images as $index => $image) {
+        $media = $image->getFirstMedia('images');
+
+        expect($media)->not->toBeNull();
+        expect($media->mime_type)->toBe('image/webp');
+        expect($media->file_name)->toBe('medium.webp');
+        expect($media->hasGeneratedConversion('thumbnail'))->toBeTrue();
+        expect(pathinfo($image->image_path, PATHINFO_EXTENSION))->toBe('webp');
+        expect(filesize($media->getPath()))->toBeLessThan($uploads[$index]->getSize());
+        expect(getimagesize($media->getPath()))->toMatchArray([0 => 1600, 1 => 1200]);
+        expect(getimagesize($media->getPath('thumbnail')))->toMatchArray([0 => 320, 1 => 240]);
+    }
+
+    $storedFiles = Storage::disk('public')->allFiles();
+    expect($storedFiles)->toHaveCount(4);
+    expect(implode(' ', $storedFiles))->not->toContain('farm-produce-first');
+    expect(implode(' ', $storedFiles))->not->toContain('farm-produce-second');
+});
+
+test('admin can reorder product images and update catalog thumbnails', function () {
+    Storage::fake('public');
+    $user = User::factory()->create();
+    $product = Product::factory()->create([
+        'featured' => true,
+        'status' => 'published',
+    ]);
+
+    $this->actingAs($user)->post(route('admin.products.update', $product), [
+        'name' => $product->name,
+        'slug' => $product->slug,
+        'availability_status' => $product->availability_status,
+        'featured' => true,
+        'status' => $product->status,
+        'images' => [
+            UploadedFile::fake()->image('product-first.jpg', 800, 600),
+            UploadedFile::fake()->image('product-second.jpg', 1200, 900),
+        ],
+        'image_order' => ['upload:1', 'upload:0'],
+        '_method' => 'put',
+    ])->assertRedirect(route('admin.products.index'));
+
+    $images = $product->images()->with('media')->get();
+    $firstImage = $images->firstOrFail();
+    $secondImage = $images->last();
+    expect(getimagesize($firstImage->getFirstMedia('images')->getPath()))
+        ->toMatchArray([0 => 1200, 1 => 900]);
+    $expectedImage = $secondImage->getFirstMedia('images')->getUrl();
+    $expectedThumbnail = $secondImage->getFirstMedia('images')->getUrl('thumbnail');
+
+    $this->post(route('admin.products.update', $product), [
+        'name' => $product->name,
+        'slug' => $product->slug,
+        'availability_status' => $product->availability_status,
+        'featured' => true,
+        'status' => $product->status,
+        'image_order' => [
+            'existing:'.$secondImage->id,
+            'existing:'.$firstImage->id,
+        ],
+        '_method' => 'put',
+    ])->assertRedirect(route('admin.products.index'));
+
+    $this->get(route('products.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('products.data.0.image', $expectedImage),
+        );
+
+    $this->get(route('home'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('featuredProducts.0.image', $expectedImage),
+        );
+
+    $this->actingAs($user)
+        ->get(route('admin.products.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('products.data.0.thumbnail', $expectedThumbnail),
+        );
+});
+
+test('admin can completely delete a product image', function () {
+    Storage::fake('public');
+    $user = User::factory()->create();
+    $product = Product::factory()->create();
+
+    $this->actingAs($user)->post(route('admin.products.update', $product), [
+        'name' => $product->name,
+        'slug' => $product->slug,
+        'availability_status' => $product->availability_status,
+        'status' => $product->status,
+        'images' => [UploadedFile::fake()->image('product-image.jpg', 800, 600)],
+        '_method' => 'put',
+    ])->assertRedirect(route('admin.products.index'));
+
+    $image = ProductImage::query()->firstOrFail();
     $media = $image->getFirstMedia('images');
 
-    expect($media)->not->toBeNull();
-    expect($media->mime_type)->toBe('image/webp');
-    expect($media->file_name)->toBe('medium.webp');
-    expect($media->hasGeneratedConversion('thumbnail'))->toBeTrue();
-    expect(pathinfo($image->image_path, PATHINFO_EXTENSION))->toBe('webp');
-    expect(filesize($media->getPath()))->toBeLessThan($upload->getSize());
-    expect(getimagesize($media->getPath())[0])->toBeLessThanOrEqual(1600);
-    expect(getimagesize($media->getPath('thumbnail'))[0])->toBe(320);
-    expect(Storage::disk('public')->allFiles())->toHaveCount(2);
+    $this->from(route('admin.products.edit', $product))
+        ->delete(route('admin.products.images.destroy', [
+            'product' => $product,
+            'image' => $image,
+        ]))
+        ->assertRedirect(route('admin.products.edit', $product));
+
+    $this->assertDatabaseMissing('product_images', ['id' => $image->id]);
+    $this->assertDatabaseMissing('media', ['id' => $media->id]);
+    expect(Storage::disk('public')->allFiles())->toBe([]);
 });

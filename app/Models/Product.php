@@ -14,6 +14,15 @@ class Product extends Model
     /** @use HasFactory<ProductFactory> */
     use HasFactory, SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Product $product): void {
+            $product->images()->get()->each(
+                fn (ProductImage $image) => $image->delete(),
+            );
+        });
+    }
+
     protected $fillable = [
         'category_id',
         'name',

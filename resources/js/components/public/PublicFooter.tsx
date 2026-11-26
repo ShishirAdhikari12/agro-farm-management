@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { about } from '@/routes';
+import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
 import type { SiteSetting } from '@/types/site-settings';
 
@@ -19,7 +20,7 @@ type PageProps = {
 
 const exploreLinks: FooterLink[] = [
     { label: 'Products', href: productRoutes.index().url },
-    { label: 'Livestock' },
+    { label: 'Livestock', href: livestockRoutes.index().url },
     { label: 'Services' },
     { label: 'Agro-tourism' },
 ];
@@ -58,7 +59,11 @@ function FooterLinkGroup({ title, links }: FooterLinkGroupProps) {
 export default function PublicFooter() {
     const { url, props } = usePage<PageProps>();
 
-    if (!url.startsWith(about().url) && !url.startsWith(productRoutes.index().url)) {
+    if (
+        !url.startsWith(about().url) &&
+        !url.startsWith(productRoutes.index().url) &&
+        !url.startsWith(livestockRoutes.index().url)
+    ) {
         return <div>footer</div>;
     }
 
