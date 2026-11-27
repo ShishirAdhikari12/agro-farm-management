@@ -10,23 +10,19 @@ use Inertia\Response;
 
 class PublicSiteController extends Controller
 {
-    private function imageUrl(SiteSetting $settings, string $collection, string $conversion): ?string
-    {
-        return $settings->getFirstMedia($collection)?->getAvailableUrl([$conversion]);
-    }
-
     public function home(): Response
     {
-        $siteSettings = SiteSetting::first();
+        $siteSettings = SiteSetting::query()->first()
+            ?? new SiteSetting(['farm_name' => 'Sirjanshil']);
 
         return Inertia::render('public/Home', [
-            'siteSettings' => $siteSettings ? [
+            'siteSettings' => [
                 ...$siteSettings->toArray(),
 
-                'logo' => $this->imageUrl($siteSettings, 'logo', 'logo'),
-                'favicon' => $this->imageUrl($siteSettings, 'favicon', 'favicon'),
-                'hero_image' => $this->imageUrl($siteSettings, 'hero', 'hero'),
-            ] : null,
+                'logo' => $siteSettings->logoUrl(),
+                'favicon' => $siteSettings->faviconUrl(),
+                'hero_image' => $siteSettings->heroImageUrl(),
+            ],
             'featuredProducts' => Product::query()
                 ->where('featured', true)
                 ->where('status', 'published')
@@ -73,12 +69,10 @@ class PublicSiteController extends Controller
 
     public function about(): Response
     {
-        $siteSettings = SiteSetting::query()->first();
+        $siteSettings = SiteSetting::query()->first() ?? new SiteSetting;
 
         return Inertia::render('public/About', [
-            'hero_image' => $siteSettings
-                ? $this->imageUrl($siteSettings, 'hero', 'hero')
-                : null,
+            'hero_image' => $siteSettings->heroImageUrl(),
         ]);
     }
 }

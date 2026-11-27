@@ -5,17 +5,11 @@ export default function SiteFavicon() {
 
     return (
         <Head>
-            <link
-                rel="icon"
-                href={siteSettings.favicon ?? '/favicon.ico'}
-                head-key="site-favicon"
-            />
-            {!siteSettings.favicon && (
+            {siteSettings.favicon && (
                 <link
                     rel="icon"
-                    href="/favicon.svg"
-                    type="image/svg+xml"
-                    head-key="site-favicon-svg"
+                    href={siteSettings.favicon}
+                    head-key="site-favicon"
                 />
             )}
         </Head>

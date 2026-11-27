@@ -36,15 +36,17 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $siteSettings = SiteSetting::query()->first();
+        $siteSettings = SiteSetting::query()->first() ?? new SiteSetting([
+            'farm_name' => 'Sirjanshil',
+        ]);
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'siteSettings' => [
                 'farm_name' => $siteSettings->farm_name ?? 'Sirjanshil',
-                'logo' => $siteSettings?->getFirstMedia('logo')?->getAvailableUrl(['logo']),
-                'favicon' => $siteSettings?->getFirstMedia('favicon')?->getAvailableUrl(['favicon']),
+                'logo' => $siteSettings->logoUrl(),
+                'favicon' => $siteSettings->faviconUrl(),
             ],
             'auth' => [
                 'user' => $request->user(),

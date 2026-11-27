@@ -21,6 +21,53 @@ type Props = {
     siteSettings: SiteSetting;
 };
 
+type ImageSourceToggleProps = {
+    image: string;
+    useDatabase: boolean;
+    onChange: (useDatabase: boolean) => void;
+};
+
+function ImageSourceToggle({
+    image,
+    useDatabase,
+    onChange,
+}: ImageSourceToggleProps) {
+    return (
+        <div className="flex items-center justify-between gap-4">
+            <div>
+                <p className="text-sm font-medium">Image source</p>
+                <p className="text-sm text-muted-foreground">
+                    Public folder is faster to serve.
+                </p>
+            </div>
+            <div className="flex items-center gap-3">
+                <span
+                    aria-hidden="true"
+                    className="text-sm text-muted-foreground"
+                >
+                    {useDatabase ? 'Database' : 'Public folder'}
+                </span>
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={useDatabase}
+                    aria-label={`Serve ${image} from database`}
+                    onClick={() => onChange(!useDatabase)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                        useDatabase ? 'bg-primary' : 'bg-input'
+                    }`}
+                >
+                    <span
+                        className={`pointer-events-none block size-5 rounded-full bg-background shadow-lg ring-0 transition-transform ${
+                            useDatabase ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                    />
+                </button>
+            </div>
+        </div>
+    );
+}
+
 export default function Edit({ siteSettings }: Props) {
     const [logoPreview, setLogoPreview] = useState<string | null>(null);
     const [faviconPreview, setFaviconPreview] = useState<string | null>(null);
@@ -33,9 +80,12 @@ export default function Edit({ siteSettings }: Props) {
         tagline: siteSettings.tagline ?? '',
         logo: null as File | null,
         favicon: null as File | null,
+        use_database_logo: siteSettings.use_database_logo,
+        use_database_favicon: siteSettings.use_database_favicon,
         hero_title: siteSettings.hero_title ?? '',
         hero_subtitle: siteSettings.hero_subtitle ?? '',
         hero_image: null as File | null,
+        use_database_hero: siteSettings.use_database_hero,
         phone: siteSettings.phone ?? '',
         email: siteSettings.email ?? '',
         website: siteSettings.website ?? '',
@@ -163,7 +213,7 @@ export default function Edit({ siteSettings }: Props) {
                                     id="logo"
                                     name="logo"
                                     type="file"
-                                    accept="image/*"
+                                    accept="image/*,.svg,image/svg+xml"
                                     onChange={(e) =>
                                         form.setData(
                                             'logo',
@@ -195,6 +245,16 @@ export default function Edit({ siteSettings }: Props) {
                                     />
                                 </div>
                                 <InputError message={form.errors.logo} />
+                                <ImageSourceToggle
+                                    image="logo"
+                                    useDatabase={form.data.use_database_logo}
+                                    onChange={(useDatabase) =>
+                                        form.setData(
+                                            'use_database_logo',
+                                            useDatabase,
+                                        )
+                                    }
+                                />
                                 <p className="text-sm text-muted-foreground">
                                     PNG or SVG with a transparent background.
                                     Maximum file size: 2 MB.
@@ -207,7 +267,7 @@ export default function Edit({ siteSettings }: Props) {
                                     id="favicon"
                                     name="favicon"
                                     type="file"
-                                    accept="image/*,.ico"
+                                    accept="image/*,.ico,.svg,image/svg+xml,image/x-icon"
                                     onChange={(e) =>
                                         form.setData(
                                             'favicon',
@@ -239,9 +299,20 @@ export default function Edit({ siteSettings }: Props) {
                                     />
                                 </div>
                                 <InputError message={form.errors.favicon} />
+                                <ImageSourceToggle
+                                    image="favicon"
+                                    useDatabase={form.data.use_database_favicon}
+                                    onChange={(useDatabase) =>
+                                        form.setData(
+                                            'use_database_favicon',
+                                            useDatabase,
+                                        )
+                                    }
+                                />
                                 <p className="text-sm text-muted-foreground">
-                                    Square image displayed in browser tabs and
-                                    bookmarks. Maximum file size: 512 KB.
+                                    SVG, ICO, or another square image for
+                                    browser tabs and bookmarks. Maximum file
+                                    size: 512 KB.
                                 </p>
                             </div>
                         </CardContent>
@@ -302,7 +373,7 @@ export default function Edit({ siteSettings }: Props) {
                                     id="hero_image"
                                     name="hero_image"
                                     type="file"
-                                    accept="image/*"
+                                    accept="image/*,.svg,image/svg+xml"
                                     onChange={(e) =>
                                         form.setData(
                                             'hero_image',
@@ -334,10 +405,20 @@ export default function Edit({ siteSettings }: Props) {
                                     />
                                 </div>
                                 <InputError message={form.errors.hero_image} />
+                                <ImageSourceToggle
+                                    image="hero image"
+                                    useDatabase={form.data.use_database_hero}
+                                    onChange={(useDatabase) =>
+                                        form.setData(
+                                            'use_database_hero',
+                                            useDatabase,
+                                        )
+                                    }
+                                />
                                 <p className="text-sm text-muted-foreground">
                                     Recommended landscape image. Maximum file
-                                    size: 10 MB. Images are automatically
-                                    optimized.
+                                    size: 10 MB. Raster images are optimized;
+                                    SVG files are kept in their original format.
                                 </p>
                             </div>
                         </CardContent>

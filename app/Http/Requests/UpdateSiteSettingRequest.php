@@ -37,14 +37,26 @@ class UpdateSiteSettingRequest extends FormRequest
 
             'logo' => [
                 'nullable',
-                'image',
+                'image:allow_svg',
+                'extensions:jpg,jpeg,png,gif,bmp,webp,avif,heic,heif,svg',
                 'max:2048',
             ],
 
             'favicon' => [
                 'nullable',
-                'image',
+                'mimes:jpg,jpeg,png,gif,bmp,webp,avif,heic,heif,ico,svg',
+                'extensions:jpg,jpeg,png,gif,bmp,webp,avif,heic,heif,ico,svg',
                 'max:512',
+            ],
+
+            'use_database_logo' => [
+                'sometimes',
+                'boolean',
+            ],
+
+            'use_database_favicon' => [
+                'sometimes',
+                'boolean',
             ],
 
             'hero_title' => [
@@ -60,8 +72,14 @@ class UpdateSiteSettingRequest extends FormRequest
 
             'hero_image' => [
                 'nullable',
-                'image',
+                'image:allow_svg',
+                'extensions:jpg,jpeg,png,gif,bmp,webp,avif,heic,heif,svg',
                 'max:10240',
+            ],
+
+            'use_database_hero' => [
+                'sometimes',
+                'boolean',
             ],
 
             'phone' => [

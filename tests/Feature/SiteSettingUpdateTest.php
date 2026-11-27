@@ -45,6 +45,82 @@ test('site settings can be updated without creating duplicate records', function
     expect($settings->email)->toBe('farm@example.com');
 });
 
+test('image sources default to the public folder and can be switched to the database', function () {
+    $user = User::factory()->create();
+    $settings = SiteSetting::create(['farm_name' => 'Sirjanshil']);
+
+    expect($settings->use_database_logo)->toBeFalse();
+    expect($settings->use_database_favicon)->toBeFalse();
+    expect($settings->use_database_hero)->toBeFalse();
+
+    $this
+        ->actingAs($user)
+        ->put(route('admin.siteSettingsRoutes.update'), [
+            'farm_name' => 'Sirjanshil',
+            'use_database_logo' => true,
+            'use_database_favicon' => true,
+            'use_database_hero' => true,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $settings->refresh();
+
+    expect($settings->use_database_logo)->toBeTrue();
+    expect($settings->use_database_favicon)->toBeTrue();
+    expect($settings->use_database_hero)->toBeTrue();
+
+    $this
+        ->actingAs($user)
+        ->get(route('admin.siteSettingsRoutes.edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('siteSettings.use_database_logo', true)
+            ->where('siteSettings.use_database_favicon', true)
+            ->where('siteSettings.use_database_hero', true),
+        );
+});
+
+test('public image source uses favicon and logo extension priorities', function () {
+    $previousPublicPath = app()->publicPath();
+    $temporaryPublicPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'site-assets-'.bin2hex(random_bytes(6));
+    mkdir($temporaryPublicPath);
+    app()->usePublicPath($temporaryPublicPath);
+
+    try {
+        $image = UploadedFile::fake()->image('source.png');
+        $imageContents = file_get_contents($image->getPathname());
+
+        foreach ([
+            'favicon.ico',
+            'favicon.svg',
+            'logo.svg',
+            'logo.png',
+            'hero.jpg',
+        ] as $filename) {
+            file_put_contents($temporaryPublicPath.DIRECTORY_SEPARATOR.$filename, $imageContents);
+        }
+
+        $settings = new SiteSetting([
+            'farm_name' => 'Sirjanshil',
+            'use_database_logo' => null,
+            'use_database_favicon' => null,
+            'use_database_hero' => null,
+        ]);
+
+        expect($settings->faviconUrl())->toBe(asset('favicon.ico'));
+        expect($settings->logoUrl())->toBe(asset('logo.svg'));
+        expect($settings->heroImageUrl())->toBe(asset('hero.jpg'));
+    } finally {
+        app()->usePublicPath($previousPublicPath);
+
+        foreach (glob($temporaryPublicPath.DIRECTORY_SEPARATOR.'*') ?: [] as $file) {
+            unlink($file);
+        }
+
+        rmdir($temporaryPublicPath);
+    }
+});
+
 test('only optimized webp files are stored for uploaded site images', function () {
     Storage::fake('public');
 
@@ -59,43 +135,100 @@ test('only optimized webp files are stored for uploaded site images', function (
         ->actingAs($user)
         ->put(route('admin.siteSettingsRoutes.update'), [
             'farm_name' => 'Sirjanshil',
+            'use_database_logo' => true,
+            'use_database_favicon' => true,
+            'use_database_hero' => true,
             ...$uploads,
         ])
         ->assertSessionHasNoErrors();
 
     $settings = SiteSetting::query()->firstOrFail();
 
+    expect($settings->use_database_logo)->toBeTrue();
+    expect($settings->use_database_favicon)->toBeTrue();
+    expect($settings->use_database_hero)->toBeTrue();
+
     foreach ([
-        'logo' => ['logo', 'logo', 500],
-        'favicon' => ['favicon', 'favicon', 64],
-        'hero' => ['hero_image', 'hero', 1440],
-    ] as $collection => [$upload, $conversion, $maxWidth]) {
-        $media = $settings->getFirstMedia($collection);
+        'logo' => ['logo', 500],
+        'favicon' => ['favicon', 64],
+        'hero_image' => ['hero', 1280],
+    ] as $attribute => [$filename, $maxWidth]) {
+        $relativePath = $settings->getAttribute($attribute);
+        $optimizedImage = getimagesizefromstring(Storage::disk('public')->get($relativePath));
 
-        expect($media)->not->toBeNull();
-        expect($media->mime_type)->toBe('image/webp');
-        expect(pathinfo($media->getPath(), PATHINFO_EXTENSION))->toBe('webp');
-        expect($media->hasGeneratedConversion($conversion))->toBe($collection === 'hero');
-
-        $optimizedImage = getimagesize($media->getPath());
-
+        expect($relativePath)->toBe('site-settings/'.$filename.'.webp');
         expect($optimizedImage['mime'])->toBe('image/webp');
         expect($optimizedImage[0])->toBeLessThanOrEqual($maxWidth);
-        expect(filesize($media->getPath()))->toBeLessThan($uploads[$upload]->getSize());
+        expect(Storage::disk('public')->size($relativePath))->toBeLessThan($uploads[$attribute]->getSize());
     }
 
-    $heroMedia = $settings->getFirstMedia('hero');
-    $heroConversion = getimagesize($heroMedia->getPath('hero'));
+    expect(Storage::disk('public')->allFiles())->toHaveCount(3);
+});
 
-    expect($heroConversion[0])->toBeLessThanOrEqual(1280);
-    expect(filesize($heroMedia->getPath('hero')))->toBeLessThan(filesize($heroMedia->getPath()));
-    expect(Storage::disk('public')->allFiles())->toHaveCount(4);
+test('svg logo favicon and hero uploads are stored without raster conversion', function () {
+    Storage::fake('public');
+
+    $user = User::factory()->create();
+    $svgContents = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>';
+
+    $this
+        ->actingAs($user)
+        ->put(route('admin.siteSettingsRoutes.update'), [
+            'farm_name' => 'Sirjanshil',
+            'logo' => UploadedFile::fake()->createWithContent('logo.svg', $svgContents),
+            'favicon' => UploadedFile::fake()->createWithContent('favicon.svg', $svgContents),
+            'hero_image' => UploadedFile::fake()->createWithContent('hero.svg', $svgContents),
+        ])
+        ->assertSessionHasNoErrors();
+
+    $settings = SiteSetting::query()->firstOrFail();
+
+    foreach ([
+        'logo' => 'logo',
+        'favicon' => 'favicon',
+        'hero_image' => 'hero',
+    ] as $attribute => $filename) {
+        $relativePath = $settings->getAttribute($attribute);
+
+        expect($relativePath)->toBe('site-settings/'.$filename.'.svg');
+        expect(Storage::disk('public')->get($relativePath))->toBe($svgContents);
+    }
+
+    expect($settings->logoUrl(true))->toBe(Storage::disk('public')->url('site-settings/logo.svg'));
+    expect($settings->faviconUrl(true))->toBe(Storage::disk('public')->url('site-settings/favicon.svg'));
+    expect($settings->heroImageUrl(true))->toBe(Storage::disk('public')->url('site-settings/hero.svg'));
+    expect(Storage::disk('public')->allFiles())->toHaveCount(3);
+});
+
+test('ico favicons are stored without raster conversion', function () {
+    Storage::fake('public');
+
+    $user = User::factory()->create();
+
+    $this
+        ->actingAs($user)
+        ->put(route('admin.siteSettingsRoutes.update'), [
+            'farm_name' => 'Sirjanshil',
+            'favicon' => UploadedFile::fake()->create('favicon.ico', 1, 'image/vnd.microsoft.icon'),
+        ])
+        ->assertSessionHasNoErrors();
+
+    $settings = SiteSetting::query()->firstOrFail();
+    $faviconPath = $settings->favicon;
+
+    expect($faviconPath)->toBe('site-settings/favicon.ico');
+    expect(Storage::disk('public')->exists($faviconPath))->toBeTrue();
+    expect($settings->faviconUrl(true))->toBe(Storage::disk('public')->url($faviconPath));
+    expect(Storage::disk('public')->allFiles())->toHaveCount(1);
 });
 
 test('about page receives the configured hero image', function () {
     Storage::fake('public');
 
-    $siteSettings = SiteSetting::create(['farm_name' => 'Sirjanshil']);
+    $siteSettings = SiteSetting::create([
+        'farm_name' => 'Sirjanshil',
+        'use_database_hero' => true,
+    ]);
     $siteSettings->addMedia(UploadedFile::fake()->image('hero.jpg', 2400, 1600))
         ->toMediaCollection('hero');
 
@@ -114,7 +247,10 @@ test('about page handles a missing site setting', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('public/About')
-            ->where('hero_image', null),
+            ->where(
+                'hero_image',
+                is_file(public_path('hero.webp')) ? asset('hero.webp') : null,
+            ),
         );
 });
 

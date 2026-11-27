@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -17,10 +18,13 @@ class SiteSetting extends Model implements HasMedia
 
         'logo',
         'favicon',
+        'use_database_logo',
+        'use_database_favicon',
 
         'hero_title',
         'hero_subtitle',
         'hero_image',
+        'use_database_hero',
 
         'phone',
         'email',
@@ -33,6 +37,52 @@ class SiteSetting extends Model implements HasMedia
         'tiktok',
         'whatsapp',
     ];
+
+    protected $casts = [
+        'use_database_logo' => 'boolean',
+        'use_database_favicon' => 'boolean',
+        'use_database_hero' => 'boolean',
+    ];
+
+    protected $attributes = [
+        'use_database_logo' => false,
+        'use_database_favicon' => false,
+        'use_database_hero' => false,
+    ];
+
+    public function logoUrl(?bool $useDatabase = null): ?string
+    {
+        return $this->imageUrl(
+            'logo',
+            'logo',
+            'logo',
+            $useDatabase ?? $this->use_database_logo ?? false,
+            ['svg', 'webp', 'avif', 'png', 'jpg', 'jpeg', 'gif', 'bmp'],
+        );
+    }
+
+    public function faviconUrl(?bool $useDatabase = null): ?string
+    {
+        return $this->imageUrl(
+            'favicon',
+            'favicon',
+            'favicon',
+            $useDatabase ?? $this->use_database_favicon ?? false,
+            ['ico', 'svg'],
+            true,
+        );
+    }
+
+    public function heroImageUrl(?bool $useDatabase = null): ?string
+    {
+        return $this->imageUrl(
+            'hero',
+            'hero_image',
+            'hero',
+            $useDatabase ?? $this->use_database_hero ?? false,
+            ['webp', 'avif', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg'],
+        );
+    }
 
     public function registerMediaCollections(): void
     {
@@ -54,6 +104,10 @@ class SiteSetting extends Model implements HasMedia
 
     public function registerMediaConversions(?Media $media = null): void
     {
+        if ($media !== null && strtolower(pathinfo($media->file_name, PATHINFO_EXTENSION)) === 'svg') {
+            return;
+        }
+
         $this
             ->addMediaConversion('hero')
             ->performOnCollections('hero')
@@ -61,5 +115,54 @@ class SiteSetting extends Model implements HasMedia
             ->width(1280)
             ->format('webp')
             ->quality(60);
+    }
+
+    /**
+     * @param  list<string>  $preferredExtensions
+     */
+    private function imageUrl(
+        string $collection,
+        string $pathAttribute,
+        string $conversion,
+        bool $useDatabase,
+        array $preferredExtensions,
+        bool $limitToPreferredExtensions = false,
+    ): ?string {
+        if ($useDatabase) {
+            $path = $this->getAttribute($pathAttribute);
+
+            if (is_string($path) && $path !== '' && Storage::disk('public')->exists($path)) {
+                return Storage::disk('public')->url($path);
+            }
+
+            return $this->getFirstMedia($collection)?->getAvailableUrl([$conversion]);
+        }
+
+        foreach ($preferredExtensions as $extension) {
+            $file = public_path($collection.'.'.$extension);
+
+            if (is_file($file)) {
+                return asset(basename($file));
+            }
+        }
+
+        $files = glob(public_path($collection.'.*')) ?: [];
+
+        foreach ($files as $file) {
+            $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+
+            if (! is_file($file)
+                || ($limitToPreferredExtensions && ! in_array($extension, $preferredExtensions, true))) {
+                continue;
+            }
+
+            $mimeType = mime_content_type($file);
+
+            if ($mimeType !== false && str_starts_with($mimeType, 'image/')) {
+                return asset(basename($file));
+            }
+        }
+
+        return null;
     }
 }

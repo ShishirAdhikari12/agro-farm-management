@@ -6,10 +6,13 @@ export type SiteSetting = {
 
     logo: string | null;
     favicon: string | null;
+    use_database_logo: boolean;
+    use_database_favicon: boolean;
 
     hero_title: string | null;
     hero_subtitle: string | null;
     hero_image: string | null;
+    use_database_hero: boolean;
 
     phone: string | null;
     email: string | null;

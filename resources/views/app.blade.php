@@ -6,9 +6,6 @@
 
         @if ($page['props']['siteSettings']['favicon'] ?? null)
             <link rel="icon" href="{{ $page['props']['siteSettings']['favicon'] }}" data-inertia="site-favicon">
-        @else
-            <link rel="icon" href="/favicon.ico" sizes="any" data-inertia="site-favicon">
-            <link rel="icon" href="/favicon.svg" type="image/svg+xml" data-inertia="site-favicon-svg">
         @endif
         @if ($page['props']['siteSettings']['logo'] ?? null)
             <link rel="preload" as="image" href="{{ $page['props']['siteSettings']['logo'] }}" fetchpriority="high">

@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateSiteSettingRequest;
 use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -24,9 +25,9 @@ class SiteSettingController extends Controller
             'siteSettings' => [
                 ...$settings->toArray(),
 
-                'logo' => $this->imageUrl($settings, 'logo', 'logo'),
-                'favicon' => $this->imageUrl($settings, 'favicon', 'favicon'),
-                'hero_image' => $this->imageUrl($settings, 'hero', 'hero'),
+                'logo' => $settings->logoUrl(),
+                'favicon' => $settings->faviconUrl(),
+                'hero_image' => $settings->heroImageUrl(),
             ],
         ]);
 
@@ -46,15 +47,15 @@ class SiteSettingController extends Controller
         $settings->save();
 
         if ($request->file('logo') instanceof UploadedFile) {
-            $this->storeOptimizedImage($settings, $request->file('logo'), 'logo', 500, 90);
+            $this->storeImage($settings, $request->file('logo'), 'logo', 'logo', 500, 90);
         }
 
         if ($request->file('favicon') instanceof UploadedFile) {
-            $this->storeOptimizedImage($settings, $request->file('favicon'), 'favicon', 64, 90);
+            $this->storeImage($settings, $request->file('favicon'), 'favicon', 'favicon', 64, 90);
         }
 
         if ($request->file('hero_image') instanceof UploadedFile) {
-            $this->storeOptimizedImage($settings, $request->file('hero_image'), 'hero', 1440, 72);
+            $this->storeImage($settings, $request->file('hero_image'), 'hero_image', 'hero', 1280, 60);
         }
 
         return back()->with('success', 'Site settings updated.');
@@ -66,45 +67,56 @@ class SiteSettingController extends Controller
             ?? SiteSetting::create(['farm_name' => 'Sirjanshil']);
     }
 
-    private function imageUrl(SiteSetting $settings, string $collection, string $conversion): ?string
-    {
-        return $settings->getFirstMedia($collection)?->getAvailableUrl([$conversion]);
-    }
-
-    private function storeOptimizedImage(
+    private function storeImage(
         SiteSetting $settings,
         UploadedFile $file,
-        string $collection,
+        string $attribute,
+        string $filename,
         int $maxWidth,
         int $quality,
     ): void {
-        $temporaryPath = tempnam(sys_get_temp_dir(), 'site-setting-');
+        $extension = strtolower($file->getClientOriginalExtension());
+        $disk = Storage::disk('public');
 
-        if ($temporaryPath === false) {
-            throw new RuntimeException('Unable to create a temporary file for image optimization.');
-        }
+        if (in_array($extension, ['svg', 'ico'], true)) {
+            $storedPath = $disk->putFileAs(
+                'site-settings',
+                $file,
+                $filename.'.'.$extension,
+            );
 
-        $optimizedPath = $temporaryPath.'.webp';
+            if ($storedPath === false) {
+                throw new RuntimeException('Unable to store the uploaded site image.');
+            }
+        } else {
+            $storedPath = 'site-settings/'.$filename.'.webp';
 
-        try {
+            $disk->makeDirectory('site-settings');
+
+            if (! $disk->directoryExists('site-settings')) {
+                throw new RuntimeException('Unable to create the site image directory on the public disk.');
+            }
+
             Image::load($file->getPathname())
                 ->width($maxWidth)
                 ->format('webp')
                 ->quality($quality)
-                ->save($optimizedPath);
+                ->save($disk->path($storedPath));
 
-            $settings
-                ->addMedia($optimizedPath)
-                ->usingFileName($collection.'.webp')
-                ->toMediaCollection($collection);
-        } finally {
-            if (file_exists($temporaryPath)) {
-                unlink($temporaryPath);
+            if (! $disk->exists($storedPath)) {
+                throw new RuntimeException('The optimized site image was not written to the public disk.');
             }
+        }
 
-            if (file_exists($optimizedPath)) {
-                unlink($optimizedPath);
-            }
+        $previousPath = $settings->getAttribute($attribute);
+        $settings->forceFill([$attribute => $storedPath])->save();
+
+        if (is_string($previousPath)
+            && str_starts_with($previousPath, 'site-settings/')
+            && $previousPath !== $storedPath
+            && $disk->exists($previousPath)
+            && ! $disk->delete($previousPath)) {
+            throw new RuntimeException('Unable to remove the previous site image from the public disk.');
         }
     }
 }
