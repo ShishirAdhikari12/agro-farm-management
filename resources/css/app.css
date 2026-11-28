@@ -63,56 +63,56 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
-:root {
-    --background: #122418;
-    --foreground: #f7f5ee;
+:root,
+.dark {
+    --background: #f5f7f4;
+    --foreground: #142219;
 
-    --card: #1b3423;
-    --card-foreground: #f7f5ee;
+    --card: #ffffff;
+    --card-foreground: #142219;
 
-    --popover: #24422e;
-    --popover-foreground: #f7f5ee;
+    --popover: #ffffff;
+    --popover-foreground: #142219;
 
-    --primary: #e5a93c;
-    --primary-foreground: #142217;
+    --primary: #1e4d36;
+    --primary-foreground: #ffffff;
 
-    --secondary: #3b7a53;
-    --secondary-foreground: #f7f5ee;
+    --secondary: #e7ede8;
+    --secondary-foreground: #142219;
 
-    --accent: #d97736;
+    --accent: #d97724;
     --accent-foreground: #ffffff;
 
-    --muted: #1e3827;
-    --muted-foreground: #b8c9bc;
+    --muted: #edf1ec;
+    --muted-foreground: #526358;
 
-    --destructive: #e05252;
+    --destructive: #dc2626;
     --destructive-foreground: #ffffff;
 
-    --border: #2f523b;
-    --input: #2a4a35;
-    --ring: #e5a93c;
+    --border: #d5dfd7;
+    --input: #ffffff;
+    --ring: #1e4d36;
 
-    --chart-1: #e5a93c;
-    --chart-2: #52a370;
-    --chart-3: #d97736;
-    --chart-4: #6ba3be;
-    --chart-5: #a3b86c;
+    --chart-1: #1e4d36;
+    --chart-2: #d97724;
+    --chart-3: #2f7a57;
+    --chart-4: #c85a32;
+    --chart-5: #4d7c0f;
 
-    --radius: 1rem;
+    --radius: 0.75rem;
 
-    --sidebar: #0d1b12;
-    --sidebar-foreground: #f7f5ee;
+    --sidebar: #1d3d2e;
+    --sidebar-foreground: #fafcfa;
 
-    --sidebar-primary: #e5a93c;
-    --sidebar-primary-foreground: #142217;
+    --sidebar-primary: #d97724;
+    --sidebar-primary-foreground: #ffffff;
 
-    --sidebar-accent: #1b3423;
-    --sidebar-accent-foreground: #f7f5ee;
+    --sidebar-accent: #295440;
+    --sidebar-accent-foreground: #fafcfa;
 
-    --sidebar-border: #264230;
-    --sidebar-ring: #e5a93c;
+    --sidebar-border: #2f5c47;
+    --sidebar-ring: #d97724;
 }
-
 /* :root {
     --background: #F8F7F4;
     --foreground: #1f2937;
@@ -149,56 +149,55 @@
     --sidebar-ring: oklch(0.87 0 0);
 } */
 
-.dark {
-    --background: #122418;
-    --foreground: #f7f5ee;
+/* .dark {
+    --background: #f6f2e8;
+    --foreground: #1d241e;
 
-    --card: #1b3423;
-    --card-foreground: #f7f5ee;
+    --card: #ece5d5;
+    --card-foreground: #1d241e;
 
-    --popover: #24422e;
-    --popover-foreground: #f7f5ee;
+    --popover: #fffdf9;
+    --popover-foreground: #1d241e;
 
-    --primary: #e5a93c;
-    --primary-foreground: #142217;
+    --primary: #c85a32;
+    --primary-foreground: #fffdf9;
 
-    --secondary: #3b7a53;
-    --secondary-foreground: #f7f5ee;
+    --secondary: #2f6f4e;
+    --secondary-foreground: #fffdf9;
 
-    --accent: #d97736;
-    --accent-foreground: #ffffff;
+    --accent: #d49b27;
+    --accent-foreground: #1d241e;
 
-    --muted: #1e3827;
-    --muted-foreground: #b8c9bc;
+    --muted: #e3dccb;
+    --muted-foreground: #556157;
 
-    --destructive: #e05252;
+    --destructive: #c93b3b;
     --destructive-foreground: #ffffff;
 
-    --border: #2f523b;
-    --input: #2a4a35;
-    --ring: #e5a93c;
+    --border: #d5ccb8;
+    --input: #ddd4c0;
+    --ring: #c85a32;
 
-    --chart-1: #e5a93c;
-    --chart-2: #52a370;
-    --chart-3: #d97736;
-    --chart-4: #6ba3be;
-    --chart-5: #a3b86c;
+    --chart-1: #c85a32;
+    --chart-2: #2f6f4e;
+    --chart-3: #d49b27;
+    --chart-4: #4b7f9e;
+    --chart-5: #7d8c45;
 
     --radius: 1rem;
 
-    --sidebar: #0d1b12;
-    --sidebar-foreground: #f7f5ee;
+    --sidebar: #e9e1cf;
+    --sidebar-foreground: #1d241e;
 
-    --sidebar-primary: #e5a93c;
-    --sidebar-primary-foreground: #142217;
+    --sidebar-primary: #c85a32;
+    --sidebar-primary-foreground: #fffdf9;
 
-    --sidebar-accent: #1b3423;
-    --sidebar-accent-foreground: #f7f5ee;
+    --sidebar-accent: #dcd2bc;
+    --sidebar-accent-foreground: #1d241e;
 
-    --sidebar-border: #264230;
-    --sidebar-ring: #e5a93c;
-}
-
+    --sidebar-border: #cfc4ad;
+    --sidebar-ring: #c85a32;
+} */
 
 /* .dark {
     --background: oklch(0.145 0 0);

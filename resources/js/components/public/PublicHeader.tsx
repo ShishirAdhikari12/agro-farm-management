@@ -77,8 +77,8 @@ const PublicHeader = () => {
                             className={cn(
                                 'cursor-pointer px-2 font-semibold',
                                 isActive(items.href.url)
-                                    ? 'scale-125 text-primary transition-all duration-200 ease-in-out'
-                                    : 'text-muted-foreground hover:text-foreground',
+                                    ? 'scale-110 text-sidebar-primary underline underline-offset-4'
+                                    : 'text-sidebar-foreground/80 hover:text-sidebar-foreground',
                             )}
                         >
                             {items.title}
@@ -112,10 +112,10 @@ const PublicHeader = () => {
                 </SheetTrigger>
                 <SheetContent
                     side="right"
-                    className="data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]"
+                    className="data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh] bg-sidebar"
                 >
                     <SheetHeader>
-                        <SheetTitle>Navigation Menu</SheetTitle>
+                        <SheetTitle className='text-sidebar-foreground'>Navigation Menu</SheetTitle>
                     </SheetHeader>
 
                     <nav className="flex w-full flex-col divide-y pl-4">
@@ -127,8 +127,8 @@ const PublicHeader = () => {
                                     className={cn(
                                         'cursor-pointer px-2 font-semibold',
                                         isActive(items.href.url)
-                                            ? 'scale-125 text-primary transition-all duration-200 ease-in-out'
-                                            : 'text-muted-foreground hover:text-foreground',
+                                            ? 'scale-110 text-sidebar-primary underline underline-offset-4'
+                                            : 'text-sidebar-foreground/80 hover:text-sidebar-foreground',
                                     )}
                                 >
                                     {items.title}
