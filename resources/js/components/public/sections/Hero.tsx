@@ -1,9 +1,9 @@
 import { SiteSetting } from "@/types/site-settings"
-import { Card } from "../ui/card";
+import { Card } from "../../ui/card";
 import { ArrowRight, Badge } from "lucide-react";
-import Image from "../ui/Image";
+import Image from "../../ui/Image";
 import { Link } from "@inertiajs/react";
-import { Button } from "../ui/button";
+import { Button } from "../../ui/button";
 import productRoutes from '@/routes/products';
 
 type Props = {
@@ -44,7 +44,7 @@ const Hero = ({ siteSettings }: Props) => {
                   </Button>
                 </Link>
               </div>
-              
+
               <div className='w-full md:w-fit'>
                 <Link href={productRoutes.index().url}>
                   <Button variant="outline" size="lg" className='cursor-pointer w-full border-2 border-secondary md:border-border md:border hover:bg-accent/50 '>

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { about } from '@/routes';
+import { about, home } from '@/routes';
 import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
 import type { SiteSetting } from '@/types/site-settings';
@@ -60,6 +60,8 @@ export default function PublicFooter() {
     const { url, props } = usePage<PageProps>();
 
     if (
+        url !== home().url &&
+        !url.startsWith(`${home().url}?`) &&
         !url.startsWith(about().url) &&
         !url.startsWith(productRoutes.index().url) &&
         !url.startsWith(livestockRoutes.index().url)
