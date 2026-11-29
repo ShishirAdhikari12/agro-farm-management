@@ -51,20 +51,28 @@ const PublicHeader = () => {
 
     return (
         <header className="flex h-fit w-full items-center justify-between border-b bg-sidebar px-2 py-2 text-sidebar-foreground sm:px-4 md:px-6 lg:px-12">
-            {/* logo */}
-            <Link href={home()}>
-                <div className="w-fit cursor-pointer">
+            <Link
+                href={home()}
+                className="flex min-w-0 items-center gap-2 sm:gap-3"
+            >
+                <div className="shrink-0">
                     <Image
                         src={siteSettings.logo ?? undefined}
                         alt={`${siteSettings.farm_name} logo`}
                         loading="eager"
                         fetchPriority="high"
-                        className="h-10 shrink-0 rounded-md sm:h-12 md:h-16 lg:h-20"
+                        className="size-10 rounded-md sm:size-12 md:size-14"
+                        imgProps={{
+                            className: 'size-full rounded-md object-contain',
+                        }}
                         fallback={
-                            <div className="size-10 shrink-0 rounded-md bg-muted sm:size-12 md:size-16 lg:size-20"></div>
+                            <div className="size-10 rounded-md bg-muted sm:size-12 md:size-14"></div>
                         }
                     />
                 </div>
+                <span className="max-w-36 min-w-0 text-base leading-tight font-semibold [overflow-wrap:anywhere] sm:max-w-48 sm:text-lg md:text-xl">
+                    {siteSettings.farm_name}
+                </span>
             </Link>
 
             {/* navigation  */}
@@ -112,10 +120,12 @@ const PublicHeader = () => {
                 </SheetTrigger>
                 <SheetContent
                     side="right"
-                    className="data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh] bg-sidebar"
+                    className="bg-sidebar data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]"
                 >
                     <SheetHeader>
-                        <SheetTitle className='text-sidebar-foreground'>Navigation Menu</SheetTitle>
+                        <SheetTitle className="text-sidebar-foreground">
+                            Navigation Menu
+                        </SheetTitle>
                     </SheetHeader>
 
                     <nav className="flex w-full flex-col divide-y pl-4">

@@ -8,23 +8,23 @@ export default function AppLogo() {
     const { farm_name: farmName, logo } = siteSettings;
 
     return (
-        <>
+        <div className="flex min-w-0 items-center gap-2">
             <Image
                 src={logo ?? undefined}
                 alt={`${farmName} logo`}
-                className="h-12 shrink-0 rounded-md"
-                imgProps={{ className: 'h-12 rounded-md object-contain' }}
+                className="size-12 shrink-0 rounded-md group-data-[collapsible=icon]:size-8"
+                imgProps={{ className: 'size-full rounded-md object-contain' }}
                 fallback={
-                    <div className="flex size-12 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                        <AppLogoIcon className="size-10 fill-current text-white dark:text-black" />
+                    <div className="flex size-12 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground group-data-[collapsible=icon]:size-8">
+                        <AppLogoIcon className="size-10 fill-current text-white group-data-[collapsible=icon]:size-6 dark:text-black" />
                     </div>
                 }
             />
-            {/* <div className="ml-1 grid min-w-0 flex-1 text-left text-sm whitespace-normal">
-                <span className="mb-0.5 block min-w-0 leading-snug font-semibold [overflow-wrap:anywhere] whitespace-normal">
+            <div className="min-w-0 flex-1 text-left text-sm whitespace-normal group-data-[collapsible=icon]:hidden">
+                <span className="block leading-snug font-semibold [overflow-wrap:anywhere]">
                     {farmName}
                 </span>
-            </div> */}
-        </>
+            </div>
+        </div>
     );
 }

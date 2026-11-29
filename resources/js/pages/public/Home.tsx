@@ -6,6 +6,7 @@ import Hero from '@/components/public/sections/Hero';
 import type { SiteSetting } from '@/types/site-settings';
 import FeaturedProducts from '@/components/public/sections/FeaturedProducts';
 import FeaturedLivestocks from '@/components/public/sections/FeaturedLivestocks';
+import ContactSection from '@/components/public/sections/ContactSection';
 
 type Props = {
     siteSettings: SiteSetting;
@@ -25,9 +26,10 @@ export default function Home({
             <Head title="" />
 
             <main className="bg-background p-4 md:p-8 lg:px-12 lg:py-8">
-
                 {/* hero section  */}
                 <Hero siteSettings={siteSettings} />
+
+                <ContactSection siteSettings={siteSettings} />
 
                 {/* featured products section  */}
                 {featuredProducts.length > 0 && (
@@ -36,10 +38,10 @@ export default function Home({
 
                 {/* featured livestocks section  */}
                 {featuredLivestock.length > 0 && (
-                    <FeaturedLivestocks featuredLivestocks={featuredLivestock} />
+                    <FeaturedLivestocks
+                        featuredLivestocks={featuredLivestock}
+                    />
                 )}
-
-
             </main>
         </>
     );

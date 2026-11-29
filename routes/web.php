@@ -15,6 +15,8 @@ Route::get('/', [PublicSiteController::class, 'home'])
     ->name('home');
 Route::get('/about', [PublicSiteController::class, 'about'])
     ->name('about');
+Route::get('/contact', [PublicSiteController::class, 'contact'])
+    ->name('contact');
 Route::get('/products', [PublicProductController::class, 'index'])
     ->name('products.index');
 Route::get('/products/{product:slug}', [PublicProductController::class, 'show'])
