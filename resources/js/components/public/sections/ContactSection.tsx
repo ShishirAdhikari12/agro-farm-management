@@ -14,7 +14,7 @@ export default function ContactSection({ siteSettings }: Props) {
             aria-labelledby="home-contact-heading"
             className="mt-8 grid overflow-hidden rounded-xl md:grid-cols-[1.4fr_1fr]"
         >
-            <div className="flex flex-col justify-center bg-[#facc15] p-6 text-[#173624] sm:p-8 lg:p-10">
+            <div className="flex flex-col justify-center bg-secondary p-6 text-secondary-foreground sm:p-8 lg:p-10">
                 <h2
                     id="home-contact-heading"
                     className="text-xl font-bold sm:text-2xl"
@@ -55,7 +55,7 @@ export default function ContactSection({ siteSettings }: Props) {
                 <Button
                     asChild
                     size="lg"
-                    className="bg-white text-primary hover:bg-white/90"
+                    className="bg-background text-primary hover:bg-background/90"
                 >
                     <Link href={contact()}>Contact us</Link>
                 </Button>

@@ -70,7 +70,7 @@ const PublicHeader = () => {
                         }
                     />
                 </div>
-                <span className="max-w-36 min-w-0 text-base leading-tight font-semibold [overflow-wrap:anywhere] sm:max-w-48 sm:text-lg md:text-xl">
+                <span className="max-w-56 min-w-0 text-sm leading-tight font-semibold [overflow-wrap:anywhere] sm:max-w-64 sm:text-base">
                     {siteSettings.farm_name}
                 </span>
             </Link>
