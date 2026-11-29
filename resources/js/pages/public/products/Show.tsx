@@ -151,7 +151,7 @@ export default function Show({ product, recommendations }: Props) {
                                 </p>
                             </div>
 
-                            <Card className="mt-8 border-border bg-sidebar-accent shadow-none">
+                            <Card className="mt-8 border-border bg-popover shadow-none">
                                 <CardContent className="flex items-start gap-3 p-4">
                                     <PackageCheck
                                         aria-hidden="true"

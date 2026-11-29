@@ -131,7 +131,7 @@ export default function About() {
                                 key={value.title}
                                 title={value.title}
                                 description={value.description}
-                                className="bg-sidebar-accent"
+                                className="bg-popover"
                             />
                         ))}
                     </section>
