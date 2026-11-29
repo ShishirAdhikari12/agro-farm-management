@@ -33,6 +33,7 @@
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
+    --color-input-background: var(--input-background);
 
     --color-muted: var(--muted);
     --color-muted-foreground: var(--muted-foreground);
@@ -89,7 +90,8 @@
     --destructive-foreground: #fff9f2;
 
     --border: #d7d9c9;
-    --input: #fffef9;
+    --input: #7b8a77;
+    --input-background: #e4ebdf;
     --ring: #567a4e;
 
     --chart-1: #315c3a;
@@ -139,7 +141,8 @@
     --destructive-foreground: #211c18;
 
     --border: #3c4b3d;
-    --input: #283a2c;
+    --input: #64795f;
+    --input-background: #17251c;
     --ring: #95b879;
 
     --chart-1: #91b47a;
