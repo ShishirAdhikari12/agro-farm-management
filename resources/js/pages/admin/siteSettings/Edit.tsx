@@ -15,7 +15,8 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import Image from '@/components/ui/Image';
-import { useEffect, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 type Props = {
     siteSettings: SiteSetting;
@@ -65,6 +66,134 @@ function ImageSourceToggle({
                 </button>
             </div>
         </div>
+    );
+}
+
+type ImageUploadFieldProps = {
+    id: string;
+    label: string;
+    image: string;
+    accept: string;
+    helpText: string;
+    file: File | null;
+    preview: string | null;
+    currentImage: string | null;
+    alt: string;
+    previewClassName: string;
+    objectFit: 'contain' | 'cover';
+    error?: string;
+    useDatabase: boolean;
+    onFileChange: (file: File | null) => void;
+    onSourceChange: (useDatabase: boolean) => void;
+};
+
+function ImageUploadField({
+    id,
+    label,
+    image,
+    accept,
+    helpText,
+    file,
+    preview,
+    currentImage,
+    alt,
+    previewClassName,
+    objectFit,
+    error,
+    useDatabase,
+    onFileChange,
+    onSourceChange,
+}: ImageUploadFieldProps) {
+    const inputRef = useRef<HTMLInputElement>(null);
+    const previewSource = preview ?? currentImage ?? undefined;
+
+    return (
+        <section className="grid gap-5 rounded-xl border border-border bg-muted/30 p-4 md:grid-cols-[14rem_minmax(0,1fr)]">
+            <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium">Preview</p>
+                    <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
+                        {file
+                            ? 'New selection'
+                            : currentImage
+                              ? 'Current image'
+                              : 'No image'}
+                    </span>
+                </div>
+                <Image
+                    src={previewSource}
+                    alt={alt}
+                    className={`mx-auto overflow-hidden rounded-lg border border-border bg-background ${previewClassName}`}
+                    fallback={
+                        <div
+                            className={`flex items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background px-3 text-center text-sm text-muted-foreground ${previewClassName}`}
+                        >
+                            <ImagePlus
+                                aria-hidden="true"
+                                className="size-5 shrink-0"
+                            />
+                            <span>No image uploaded</span>
+                        </div>
+                    }
+                    imgProps={{
+                        className: `h-full w-full object-${objectFit}`,
+                    }}
+                />
+            </div>
+
+            <div className="flex min-w-0 flex-col justify-center gap-4">
+                <div className="space-y-1">
+                    <Label htmlFor={id}>{label}</Label>
+                    <p className="text-sm text-muted-foreground">{helpText}</p>
+                </div>
+
+                <Input
+                    ref={inputRef}
+                    id={id}
+                    name={id}
+                    type="file"
+                    accept={accept}
+                    className="cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
+                    onChange={(event) => {
+                        onFileChange(event.currentTarget.files?.[0] ?? null);
+                        event.currentTarget.value = '';
+                    }}
+                />
+
+                {file && (
+                    <div className="flex min-w-0 items-center gap-3 rounded-md border border-border bg-background px-3 py-2">
+                        <ImagePlus
+                            aria-hidden="true"
+                            className="size-5 shrink-0 text-primary"
+                        />
+                        <span className="min-w-0 flex-1 text-sm font-medium break-all">
+                            {file.name}
+                        </span>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                                onFileChange(null);
+                                if (inputRef.current) {
+                                    inputRef.current.value = '';
+                                }
+                            }}
+                        >
+                            Remove
+                        </Button>
+                    </div>
+                )}
+
+                <InputError message={error} />
+
+                <ImageSourceToggle
+                    image={image}
+                    useDatabase={useDatabase}
+                    onChange={onSourceChange}
+                />
+            </div>
+        </section>
     );
 }
 
@@ -207,114 +336,55 @@ export default function Edit({ siteSettings }: Props) {
                         </CardHeader>
 
                         <CardContent className="space-y-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="logo">Farm Logo</Label>
-                                <Input
-                                    id="logo"
-                                    name="logo"
-                                    type="file"
-                                    accept="image/*,.svg,image/svg+xml"
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'logo',
-                                            e.target.files?.[0] ?? null,
-                                        )
-                                    }
-                                />
-                                <div className="mt-2">
-                                    <p className="mb-2 text-sm font-medium">
-                                        Current logo
-                                    </p>
-                                    <Image
-                                        src={
-                                            logoPreview ??
-                                            siteSettings.logo ??
-                                            undefined
-                                        }
-                                        alt="Current farm logo"
-                                        className="h-32 w-32 rounded-lg border border-border bg-muted/30"
-                                        fallback={
-                                            <div className="flex h-32 w-32 items-center justify-center rounded-lg border border-border bg-muted/30 text-sm text-muted-foreground">
-                                                No logo
-                                            </div>
-                                        }
-                                        imgProps={{
-                                            className:
-                                                'h-full w-full object-contain',
-                                        }}
-                                    />
-                                </div>
-                                <InputError message={form.errors.logo} />
-                                <ImageSourceToggle
-                                    image="logo"
-                                    useDatabase={form.data.use_database_logo}
-                                    onChange={(useDatabase) =>
-                                        form.setData(
-                                            'use_database_logo',
-                                            useDatabase,
-                                        )
-                                    }
-                                />
-                                <p className="text-sm text-muted-foreground">
-                                    PNG or SVG with a transparent background.
-                                    Maximum file size: 2 MB.
-                                </p>
-                            </div>
+                            <ImageUploadField
+                                id="logo"
+                                label="Farm Logo"
+                                image="logo"
+                                accept="image/*,.svg,image/svg+xml"
+                                helpText="PNG, SVG, or another image format. Maximum file size: 2 MB. A transparent background works best."
+                                file={form.data.logo}
+                                preview={logoPreview}
+                                currentImage={siteSettings.logo}
+                                alt="Farm logo preview"
+                                previewClassName="h-32 w-32"
+                                objectFit="contain"
+                                error={form.errors.logo}
+                                useDatabase={form.data.use_database_logo}
+                                onFileChange={(file) =>
+                                    form.setData('logo', file)
+                                }
+                                onSourceChange={(useDatabase) =>
+                                    form.setData(
+                                        'use_database_logo',
+                                        useDatabase,
+                                    )
+                                }
+                            />
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="favicon">Website Favicon</Label>
-                                <Input
-                                    id="favicon"
-                                    name="favicon"
-                                    type="file"
-                                    accept="image/*,.ico,.svg,image/svg+xml,image/x-icon"
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'favicon',
-                                            e.target.files?.[0] ?? null,
-                                        )
-                                    }
-                                />
-                                <div className="mt-2">
-                                    <p className="mb-2 text-sm font-medium">
-                                        Current favicon
-                                    </p>
-                                    <Image
-                                        src={
-                                            faviconPreview ??
-                                            siteSettings.favicon ??
-                                            undefined
-                                        }
-                                        alt="Current website favicon"
-                                        className="h-16 w-16 rounded-md border border-border bg-muted/30"
-                                        fallback={
-                                            <div className="flex h-16 w-16 items-center justify-center rounded-md border border-border bg-muted/30 text-xs text-muted-foreground">
-                                                No icon
-                                            </div>
-                                        }
-                                        imgProps={{
-                                            className:
-                                                'h-full w-full object-contain',
-                                        }}
-                                    />
-                                </div>
-                                <InputError message={form.errors.favicon} />
-                                <ImageSourceToggle
-                                    image="favicon"
-                                    useDatabase={form.data.use_database_favicon}
-                                    onChange={(useDatabase) =>
-                                        form.setData(
-                                            'use_database_favicon',
-                                            useDatabase,
-                                        )
-                                    }
-                                />
-                                <p className="text-sm text-muted-foreground">
-                                    SVG, ICO, or another square image for
-                                    browser tabs and bookmarks. Maximum file
-                                    size: 512 KB.
-                                </p>
-                            </div>
+                            <ImageUploadField
+                                id="favicon"
+                                label="Website Favicon"
+                                image="favicon"
+                                accept="image/*,.ico,.svg,image/svg+xml,image/x-icon"
+                                helpText="SVG, ICO, or another image for browser tabs and bookmarks. Maximum file size: 512 KB."
+                                file={form.data.favicon}
+                                preview={faviconPreview}
+                                currentImage={siteSettings.favicon}
+                                alt="Website favicon preview"
+                                previewClassName="h-16 w-16"
+                                objectFit="contain"
+                                error={form.errors.favicon}
+                                useDatabase={form.data.use_database_favicon}
+                                onFileChange={(file) =>
+                                    form.setData('favicon', file)
+                                }
+                                onSourceChange={(useDatabase) =>
+                                    form.setData(
+                                        'use_database_favicon',
+                                        useDatabase,
+                                    )
+                                }
+                            />
                         </CardContent>
                     </Card>
 
@@ -367,60 +437,30 @@ export default function Edit({ siteSettings }: Props) {
                                 />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="hero_image">Hero Image</Label>
-                                <Input
-                                    id="hero_image"
-                                    name="hero_image"
-                                    type="file"
-                                    accept="image/*,.svg,image/svg+xml"
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'hero_image',
-                                            e.target.files?.[0] ?? null,
-                                        )
-                                    }
-                                />
-                                <div className="mt-2">
-                                    <p className="mb-2 text-sm font-medium">
-                                        Current hero image
-                                    </p>
-                                    <Image
-                                        src={
-                                            heroImagePreview ??
-                                            siteSettings.hero_image ??
-                                            undefined
-                                        }
-                                        alt="Current homepage hero"
-                                        className="aspect-[16/9] w-full max-w-2xl rounded-lg border border-border bg-muted/30"
-                                        fallback={
-                                            <div className="flex aspect-[16/9] w-full max-w-2xl items-center justify-center rounded-lg border border-border bg-muted/30 text-sm text-muted-foreground">
-                                                No hero image
-                                            </div>
-                                        }
-                                        imgProps={{
-                                            className:
-                                                'h-full w-full object-cover',
-                                        }}
-                                    />
-                                </div>
-                                <InputError message={form.errors.hero_image} />
-                                <ImageSourceToggle
-                                    image="hero image"
-                                    useDatabase={form.data.use_database_hero}
-                                    onChange={(useDatabase) =>
-                                        form.setData(
-                                            'use_database_hero',
-                                            useDatabase,
-                                        )
-                                    }
-                                />
-                                <p className="text-sm text-muted-foreground">
-                                    Recommended landscape image. Maximum file
-                                    size: 10 MB. Raster images are optimized;
-                                    SVG files are kept in their original format.
-                                </p>
-                            </div>
+                            <ImageUploadField
+                                id="hero_image"
+                                label="Hero Image"
+                                image="hero image"
+                                accept="image/*,.svg,image/svg+xml"
+                                helpText="Choose a landscape image. Maximum file size: 10 MB. Raster images are optimized; SVG files are kept in their original format."
+                                file={form.data.hero_image}
+                                preview={heroImagePreview}
+                                currentImage={siteSettings.hero_image}
+                                alt="Homepage hero image preview"
+                                previewClassName="aspect-[16/9] w-full max-w-2xl"
+                                objectFit="cover"
+                                error={form.errors.hero_image}
+                                useDatabase={form.data.use_database_hero}
+                                onFileChange={(file) =>
+                                    form.setData('hero_image', file)
+                                }
+                                onSourceChange={(useDatabase) =>
+                                    form.setData(
+                                        'use_database_hero',
+                                        useDatabase,
+                                    )
+                                }
+                            />
                         </CardContent>
                     </Card>
 
