@@ -37,12 +37,12 @@ const navItems = [
         href: about(),
     },
     {
-        title: 'Contact',
-        href: contact(),
+        title: 'Products',
+        href: productRoutes.index(),
     },
     {
-        title: 'FAQ',
-        href: faq(),
+        title: 'Livestock',
+        href: livestockRoutes.index(),
     },
     {
         title: 'News',
@@ -53,12 +53,12 @@ const navItems = [
         href: galleryRoutes.index(),
     },
     {
-        title: 'Products',
-        href: productRoutes.index(),
+        title: 'FAQ',
+        href: faq(),
     },
     {
-        title: 'Livestock',
-        href: livestockRoutes.index(),
+        title: 'Contact',
+        href: contact(),
     },
 ];
 
@@ -72,7 +72,7 @@ const PublicHeader = () => {
     const { siteSettings } = usePage<PageProps>().props;
 
     return (
-        <header className="flex h-fit w-full items-center justify-between border-b bg-sidebar px-2 py-2 text-sidebar-foreground sm:px-4 md:px-6 lg:px-6 xl:px-12">
+        <header className="sticky top-0 z-40 flex h-fit w-full shrink-0 items-center justify-between border-b bg-sidebar px-2 py-2 text-sidebar-foreground sm:px-4 md:px-6 lg:px-6 xl:px-12">
             <Link
                 href={home()}
                 className="flex min-w-0 items-center gap-2 sm:gap-3"
