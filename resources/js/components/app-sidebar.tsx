@@ -3,6 +3,7 @@ import {
     Beef,
     BookOpen,
     FolderGit2,
+    Inbox,
     LayoutGrid,
     Package,
     Settings,
@@ -29,12 +30,18 @@ import productRoutes from '@/routes/admin/products';
 import type { NavItem } from '@/types';
 // import siteSettingsRoutes from '@/routes/siteSettingsRoutes';
 import siteSettingsRoutes from '@/routes/admin/siteSettingsRoutes';
+import inboxRoutes from '@/routes/admin/inbox';
 
 const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Inbox',
+        href: inboxRoutes.index(),
+        icon: Inbox,
     },
     {
         title: 'Products',

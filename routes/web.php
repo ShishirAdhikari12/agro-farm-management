@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\LivestockCategoryController;
 use App\Http\Controllers\Admin\LivestockController;
 use App\Http\Controllers\Admin\ProductController;
-use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PublicContactController;
+use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\PublicLivestockController;
 use App\Http\Controllers\PublicProductController;
 use App\Http\Controllers\PublicSiteController;
@@ -18,8 +20,10 @@ Route::get('/about', [PublicSiteController::class, 'about'])
     ->name('about');
 Route::get('/contact', [PublicSiteController::class, 'contact'])
     ->name('contact');
-Route::post('/contact', [ContactMessageController::class, 'store'])
+Route::post('/contact', [PublicContactController::class, 'store'])
     ->name('contact.store');
+Route::post('/products/{product:slug}/inquiries', [PublicInquiryController::class, 'storeProduct'])
+    ->name('products.inquiries.store');
 Route::get('/products', [PublicProductController::class, 'index'])
     ->name('products.index');
 Route::get('/products/{product:slug}', [PublicProductController::class, 'show'])
@@ -28,6 +32,8 @@ Route::get('/livestock', [PublicLivestockController::class, 'index'])
     ->name('livestock.index');
 Route::get('/livestock/{livestock:slug}', [PublicLivestockController::class, 'show'])
     ->name('livestock.show');
+Route::post('/livestock/{livestock:slug}/inquiries', [PublicInquiryController::class, 'storeLivestock'])
+    ->name('livestock.inquiries.store');
 
 // Route::inertia('/', 'public/Home')->name('home');
 // Route::inertia('/about', 'public/About')->name('about');
@@ -39,6 +45,11 @@ Route::prefix('admin')
 
         Route::get('/', [DashboardController::class, 'index'])
             ->name('dashboard');
+        Route::resource('inbox', InboxController::class)
+            ->parameters(['inbox' => 'communication'])
+            ->only(['index', 'show', 'update', 'destroy']);
+        Route::patch('inbox/{communication}/reply', [InboxController::class, 'markContacted'])
+            ->name('inbox.reply');
 
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::delete('livestock/{livestock}/images/{image}', [LivestockController::class, 'destroyImage'])

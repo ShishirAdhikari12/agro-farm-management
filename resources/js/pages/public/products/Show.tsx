@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ChevronRight, PackageCheck } from 'lucide-react';
 import { useState } from 'react';
+import InquiryForm from '@/components/public/InquiryForm';
 import ProductCard from '@/components/catalog/ProductCard';
 import StatusBadge from '@/components/catalog/StatusBadge';
 import Image from '@/components/ui/Image';
@@ -13,6 +14,7 @@ import type { CatalogProduct } from '@/components/catalog/types';
 type ProductDetail = Omit<CatalogProduct, 'category' | 'image'> & {
     description: string | null;
     availability_status: string;
+    inquiry_url: string;
     category: { name: string; slug: string } | null;
     images: {
         id: number;
@@ -169,6 +171,11 @@ export default function Show({ product, recommendations }: Props) {
                                     </div>
                                 </CardContent>
                             </Card>
+                            <InquiryForm
+                                sourceType="product"
+                                sourceName={product.name}
+                                submitUrl={product.inquiry_url}
+                            />
                             <Button
                                 asChild
                                 variant="outline"

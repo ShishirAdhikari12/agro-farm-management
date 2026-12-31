@@ -303,12 +303,18 @@ export default function Contact({ siteSettings }: Props) {
                                         aria-invalid={Boolean(
                                             form.errors.phone,
                                         )}
+                                        required
                                     />
                                     <InputError message={form.errors.phone} />
                                 </div>
 
                                 <div className="grid gap-2 sm:col-span-2">
-                                    <Label htmlFor="email">Email</Label>
+                                    <Label htmlFor="email">
+                                        Email{' '}
+                                        <span className="text-muted-foreground">
+                                            (optional)
+                                        </span>
+                                    </Label>
                                     <Input
                                         id="email"
                                         type="email"
@@ -323,7 +329,6 @@ export default function Contact({ siteSettings }: Props) {
                                         aria-invalid={Boolean(
                                             form.errors.email,
                                         )}
-                                        required
                                     />
                                     <InputError message={form.errors.email} />
                                 </div>

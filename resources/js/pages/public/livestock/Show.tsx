@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ChevronRight, HeartHandshake } from 'lucide-react';
 import { useState } from 'react';
+import InquiryForm from '@/components/public/InquiryForm';
 import LivestockCard from '@/components/catalog/LivestockCard';
 import Image from '@/components/ui/Image';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ type LivestockDetail = Omit<CatalogLivestock, 'category' | 'image'> & {
     description: string | null;
     seo_title: string | null;
     seo_description: string | null;
+    inquiry_url: string;
     category: { name: string; slug: string } | null;
     images: {
         id: number;
@@ -188,6 +190,11 @@ export default function Show({ livestock, recommendations }: Props) {
                                     </div>
                                 </CardContent>
                             </Card>
+                            <InquiryForm
+                                sourceType="livestock"
+                                sourceName={livestock.name}
+                                submitUrl={livestock.inquiry_url}
+                            />
                             <Button
                                 asChild
                                 variant="outline"

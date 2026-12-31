@@ -108,6 +108,9 @@ class PublicLivestockController extends Controller
                     'seo_title',
                     'seo_description',
                 ]),
+                'inquiry_url' => route('livestock.inquiries.store', [
+                    'livestock' => $livestock->slug,
+                ]),
                 'category' => $livestock->category?->only(['name', 'slug']),
                 'images' => $livestock->images->map(fn (LivestockImage $image): array => [
                     'id' => $image->id,

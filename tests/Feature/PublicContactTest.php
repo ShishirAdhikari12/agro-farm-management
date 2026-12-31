@@ -48,30 +48,48 @@ test('visitors can submit a valid contact message', function () {
             'message' => 'What are your visiting hours?',
         ])
         ->assertRedirect(route('contact'))
-        ->assertSessionHas('toast', [
+        ->assertInertiaFlash('toast', [
             'type' => 'success',
             'message' => 'Thank you for your message. We will be in touch soon.',
         ]);
 
-    $this->assertDatabaseHas('contact_messages', [
+    $this->assertDatabaseHas('communications', [
         'name' => 'Avery Visitor',
         'phone' => '+123456789',
         'email' => 'avery@example.com',
         'subject' => 'Farm visit',
         'message' => 'What are your visiting hours?',
+        'source_type' => 'contact',
+        'source_id' => null,
+        'status' => 'new',
+        'replied_via' => 'none',
     ]);
 });
 
-test('invalid contact messages are not stored', function () {
+test('contact email is optional and a phone number is required', function () {
     $this->from(route('contact'))
         ->post(route('contact.store'), [
             'name' => 'Avery Visitor',
-            'email' => 'not-an-email',
+            'phone' => '+123456789',
             'subject' => 'Farm visit',
             'message' => 'What are your visiting hours?',
         ])
         ->assertRedirect(route('contact'))
-        ->assertSessionHasErrors(['email']);
+        ->assertSessionHasNoErrors();
 
-    $this->assertDatabaseCount('contact_messages', 0);
+    $this->assertDatabaseHas('communications', [
+        'email' => null,
+        'source_type' => 'contact',
+    ]);
+
+    $this->from(route('contact'))
+        ->post(route('contact.store'), [
+            'name' => 'Avery Visitor',
+            'subject' => 'Farm visit',
+            'message' => 'What are your visiting hours?',
+        ])
+        ->assertRedirect(route('contact'))
+        ->assertSessionHasErrors(['phone']);
+
+    $this->assertDatabaseCount('communications', 1);
 });

@@ -104,6 +104,9 @@ class PublicProductController extends Controller
                     'currency',
                     'availability_status',
                 ]),
+                'inquiry_url' => route('products.inquiries.store', [
+                    'product' => $product->slug,
+                ]),
                 'category' => $product->category?->only(['name', 'slug']),
                 'images' => $product->images->map(fn (ProductImage $image): array => [
                     'id' => $image->id,

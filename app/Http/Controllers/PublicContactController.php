@@ -3,18 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreContactMessageRequest;
-use App\Models\ContactMessage;
+use App\Services\StoreCommunication;
 use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
 
-class ContactMessageController extends Controller
+class PublicContactController extends Controller
 {
+    public function __construct(private StoreCommunication $storeCommunication) {}
+
     public function store(StoreContactMessageRequest $request): RedirectResponse
     {
-        ContactMessage::query()->create($request->validated());
+        $this->storeCommunication->store($request->validated());
 
-        return back()->with('toast', [
+        Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'Thank you for your message. We will be in touch soon.',
         ]);
+
+        return back();
     }
 }

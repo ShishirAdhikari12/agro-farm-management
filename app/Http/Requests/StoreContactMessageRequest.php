@@ -29,12 +29,12 @@ class StoreContactMessageRequest extends FormRequest
                 'max:255',
             ],
             'phone' => [
-                'nullable',
+                'required',
                 'string',
                 'max:50',
             ],
             'email' => [
-                'required',
+                'nullable',
                 'email',
                 'max:255',
             ],
