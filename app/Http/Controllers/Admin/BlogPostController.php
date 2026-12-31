@@ -9,6 +9,7 @@ use App\Http\Requests\StoreBlogContentImageRequest;
 use App\Models\BlogPost;
 use App\Services\SaveBlogPost;
 use App\Services\StoreOptimizedNewsImage;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
@@ -26,7 +27,18 @@ class BlogPostController extends Controller
         $pinned = $filters['pinned'] ?? '';
 
         $posts = BlogPost::query()
-            ->with('media')
+            ->select([
+                'id',
+                'title',
+                'slug',
+                'status',
+                'published_at',
+                'is_pinned',
+                'pinned_at',
+                'updated_at',
+            ])
+            ->with(['media' => fn (MorphMany $query) => $query
+                ->where('collection_name', 'featured_image')])
             ->when($search !== '', function ($query) use ($search): void {
                 $like = "%{$search}%";
                 $query->where(function ($query) use ($like): void {
@@ -95,7 +107,8 @@ class BlogPostController extends Controller
 
     public function edit(BlogPost $blogPost): Response
     {
-        $blogPost->load('media');
+        $blogPost->load(['media' => fn (MorphMany $query) => $query
+            ->where('collection_name', 'featured_image')]);
 
         return Inertia::render('admin/news/Form', [
             'post' => [

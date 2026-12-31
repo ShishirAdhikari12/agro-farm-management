@@ -8,10 +8,15 @@ use App\Http\Requests\GallerySourcesRequest;
 use App\Http\Requests\SaveGalleryItemRequest;
 use App\Http\Requests\StoreGallerySourcesRequest;
 use App\Http\Requests\StoreGalleryUploadRequest;
+use App\Models\BlogPost;
 use App\Models\GalleryItem;
+use App\Models\Livestock;
+use App\Models\Product;
 use App\Services\GalleryImagePresenter;
 use App\Services\GallerySourceCatalog;
 use App\Services\ManageGalleryItems;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +34,17 @@ class GalleryController extends Controller
         $sourceType = $filters['source_type'] ?? '';
 
         $items = GalleryItem::query()
-            ->with(['source', 'sourceMedia', 'media'])
+            ->with([
+                'source' => function (MorphTo $morphTo): void {
+                    $morphTo->constrain([
+                        Product::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                        Livestock::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                        BlogPost::class => fn (Builder $query) => $query->select(['id', 'title', 'slug']),
+                    ]);
+                },
+                'sourceMedia',
+                'media',
+            ])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $like = "%{$search}%";
@@ -128,7 +143,17 @@ class GalleryController extends Controller
 
     public function edit(GalleryItem $galleryItem, GalleryImagePresenter $presenter): Response
     {
-        $galleryItem->load(['source', 'sourceMedia', 'media']);
+        $galleryItem->load([
+            'source' => function (MorphTo $morphTo): void {
+                $morphTo->constrain([
+                    Product::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                    Livestock::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                    BlogPost::class => fn (Builder $query) => $query->select(['id', 'title', 'slug']),
+                ]);
+            },
+            'sourceMedia',
+            'media',
+        ]);
 
         $usedPinOrders = GalleryItem::query()
             ->where('is_pinned', true)

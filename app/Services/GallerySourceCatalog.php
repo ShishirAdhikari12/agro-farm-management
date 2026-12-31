@@ -113,7 +113,11 @@ class GallerySourceCatalog
                             ->when($searchTerm !== '', fn (Builder $query): Builder => $query->where('name', 'like', "%{$searchTerm}%"));
                     });
                 })
-                ->with('model.product.category'),
+                ->with([
+                    'model:id,product_id,alt_text',
+                    'model.product:id,name,short_description,description,category_id',
+                    'model.product.category:id,name',
+                ]),
             'livestock' => Media::query()
                 ->where('model_type', LivestockImage::class)
                 ->where('collection_name', 'images')
@@ -123,7 +127,11 @@ class GallerySourceCatalog
                             ->when($searchTerm !== '', fn (Builder $query): Builder => $query->where('name', 'like', "%{$searchTerm}%"));
                     });
                 })
-                ->with('model.livestock.category'),
+                ->with([
+                    'model:id,livestock_id,alt_text',
+                    'model.livestock:id,name,description,livestock_category_id',
+                    'model.livestock.category:id,name',
+                ]),
             'blog' => Media::query()
                 ->whereIn('model_type', [BlogPost::class, 'blog'])
                 ->whereIn('collection_name', ['featured_image', 'content_images'])
@@ -131,7 +139,7 @@ class GallerySourceCatalog
                     $query->where('status', BlogPost::STATUS_PUBLISHED)
                         ->when($searchTerm !== '', fn (Builder $query): Builder => $query->where('title', 'like', "%{$searchTerm}%"));
                 })
-                ->with('model'),
+                ->with('model:id,title,excerpt'),
             default => throw ValidationException::withMessages([
                 'source_type' => 'Select product, livestock, or news images.',
             ]),

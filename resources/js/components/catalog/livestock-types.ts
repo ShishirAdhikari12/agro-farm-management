@@ -8,4 +8,5 @@ export type CatalogLivestock = {
     health_status: string | null;
     category: string | null;
     image: string | null;
+    image_srcset: string | null;
 };

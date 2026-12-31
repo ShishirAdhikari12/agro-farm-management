@@ -11,7 +11,10 @@ import { home } from '@/routes';
 import productRoutes from '@/routes/products';
 import type { CatalogProduct } from '@/components/catalog/types';
 
-type ProductDetail = Omit<CatalogProduct, 'category' | 'image'> & {
+type ProductDetail = Omit<
+    CatalogProduct,
+    'category' | 'image' | 'image_srcset'
+> & {
     description: string | null;
     availability_status: string;
     inquiry_url: string;
@@ -20,6 +23,7 @@ type ProductDetail = Omit<CatalogProduct, 'category' | 'image'> & {
         id: number;
         src: string | null;
         thumbnail: string | null;
+        srcset: string | null;
         alt_text: string | null;
     }[];
 };
@@ -72,6 +76,8 @@ export default function Show({ product, recommendations }: Props) {
                                 src={selectedImage?.src ?? undefined}
                                 alt={selectedImage?.alt_text ?? product.name}
                                 className="aspect-square w-full overflow-hidden rounded-md bg-sidebar-accent"
+                                srcSet={selectedImage?.srcset ?? undefined}
+                                sizes="(max-width: 1023px) 100vw, 50vw"
                                 imgProps={{ className: 'object-cover' }}
                                 fallback={
                                     <div className="flex aspect-square items-center justify-center rounded-md bg-sidebar-accent text-muted-foreground">

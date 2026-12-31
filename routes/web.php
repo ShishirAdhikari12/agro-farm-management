@@ -34,6 +34,7 @@ Route::get('/search', SearchController::class)
 Route::get('/book-a-visit', [PublicVisitBookingController::class, 'create'])
     ->name('visit-bookings.create');
 Route::post('/book-a-visit', [PublicVisitBookingController::class, 'store'])
+    ->middleware('throttle:5,1')
     ->name('visit-bookings.store');
 Route::get('/faq', [PublicSiteController::class, 'faq'])
     ->name('faq');
@@ -44,8 +45,10 @@ Route::get('/news', [PublicNewsController::class, 'index'])
 Route::get('/news/{blogPost:slug}', [PublicNewsController::class, 'show'])
     ->name('news.show');
 Route::post('/contact', [PublicContactController::class, 'store'])
+    ->middleware('throttle:5,1')
     ->name('contact.store');
 Route::post('/products/{product:slug}/inquiries', [PublicInquiryController::class, 'storeProduct'])
+    ->middleware('throttle:5,1')
     ->name('products.inquiries.store');
 Route::get('/products', [PublicProductController::class, 'index'])
     ->name('products.index');
@@ -56,6 +59,7 @@ Route::get('/livestock', [PublicLivestockController::class, 'index'])
 Route::get('/livestock/{livestock:slug}', [PublicLivestockController::class, 'show'])
     ->name('livestock.show');
 Route::post('/livestock/{livestock:slug}/inquiries', [PublicInquiryController::class, 'storeLivestock'])
+    ->middleware('throttle:5,1')
     ->name('livestock.inquiries.store');
 
 // Route::inertia('/', 'public/Home')->name('home');

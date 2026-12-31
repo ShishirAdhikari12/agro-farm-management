@@ -246,17 +246,26 @@ test('homepage previews are limited and exclude inactive or unpublished content'
 });
 
 test('public visitors can view a published product', function () {
+    Storage::fake('public');
     $product = Product::factory()->create([
         'name' => 'Wildflower honey',
         'slug' => 'wildflower-honey',
     ]);
+    $image = ProductImage::factory()->for($product)->create();
+    $media = $image->addMedia(UploadedFile::fake()->image('honey.jpg'))
+        ->toMediaCollection('images');
 
     $this->get(route('products.show', ['product' => $product->slug]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('public/products/Show')
             ->where('product.id', $product->id)
-            ->where('product.name', 'Wildflower honey'),
+            ->where('product.name', 'Wildflower honey')
+            ->where('product.images.0.src', $media->getUrl('large'))
+            ->where('product.images.0.srcset', fn (string $srcset): bool => str_contains(
+                $srcset,
+                $media->getUrl('small').' 400w',
+            )),
         );
 });
 
@@ -334,7 +343,7 @@ test('admin can reorder product images and update catalog thumbnails', function 
     $secondImage = $images->last();
     expect(getimagesize($firstImage->getFirstMedia('images')->getPath()))
         ->toMatchArray([0 => 1200, 1 => 900]);
-    $expectedImage = $secondImage->getFirstMedia('images')->getUrl();
+    $expectedImage = $secondImage->getFirstMedia('images')->getUrl('small');
     $expectedThumbnail = $secondImage->getFirstMedia('images')->getUrl('thumbnail');
 
     $this->post(route('admin.products.update', $product), [
@@ -352,12 +361,20 @@ test('admin can reorder product images and update catalog thumbnails', function 
 
     $this->get(route('products.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('products.data.0.image', $expectedImage),
+            ->where('products.data.0.image', $expectedImage)
+            ->where('products.data.0.image_srcset', fn (string $srcset): bool => str_contains(
+                $srcset,
+                $secondImage->getFirstMedia('images')->getUrl('large').' 1200w',
+            )),
         );
 
     $this->get(route('home'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('featuredProducts.0.image', $expectedImage),
+            ->where('featuredProducts.0.image', $expectedImage)
+            ->where('featuredProducts.0.image_srcset', fn (string $srcset): bool => str_contains(
+                $srcset,
+                $secondImage->getFirstMedia('images')->getUrl('medium').' 800w',
+            )),
         );
 
     $this->actingAs($user)

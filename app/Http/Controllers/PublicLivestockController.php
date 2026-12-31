@@ -5,20 +5,37 @@ namespace App\Http\Controllers;
 use App\Models\Livestock;
 use App\Models\LivestockCategory;
 use App\Models\LivestockImage;
+use App\Services\GalleryImagePresenter;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PublicLivestockController extends Controller
 {
-    public function index(): Response
+    public function index(GalleryImagePresenter $imagePresenter): Response
     {
         $search = request()->string('search')->trim()->toString();
         $categorySlug = request()->string('category')->toString();
 
         $livestock = Livestock::query()
+            ->select([
+                'id',
+                'livestock_category_id',
+                'name',
+                'slug',
+                'breed',
+                'gender',
+                'age',
+                'health_status',
+            ])
             ->where('status', 'published')
-            ->with(['category:id,name,slug', 'images.media'])
+            ->with([
+                'category:id,name,slug',
+                'images' => fn (HasMany $query) => $query
+                    ->select(['id', 'livestock_id', 'sort_order'])
+                    ->limit(1)
+                    ->with('media'),
+            ])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")
@@ -35,17 +52,23 @@ class PublicLivestockController extends Controller
             ->orderByDesc('id')
             ->paginate(12)
             ->withQueryString()
-            ->through(fn (Livestock $animal): array => [
-                'id' => $animal->id,
-                'name' => $animal->name,
-                'slug' => $animal->slug,
-                'breed' => $animal->breed,
-                'gender' => $animal->gender,
-                'age' => $animal->age,
-                'health_status' => $animal->health_status,
-                'category' => $animal->category?->name,
-                'image' => $this->imageUrl($animal->images->first()),
-            ]);
+            ->through(function (Livestock $animal) use ($imagePresenter): array {
+                $media = $animal->images->first()?->getFirstMedia('images');
+                $image = $media !== null ? $imagePresenter->present($media) : null;
+
+                return [
+                    'id' => $animal->id,
+                    'name' => $animal->name,
+                    'slug' => $animal->slug,
+                    'breed' => $animal->breed,
+                    'gender' => $animal->gender,
+                    'age' => $animal->age,
+                    'health_status' => $animal->health_status,
+                    'category' => $animal->category?->name,
+                    'image' => $image['image_url'] ?? null,
+                    'image_srcset' => $image['srcset'] ?? null,
+                ];
+            });
 
         return Inertia::render('public/livestock/Index', [
             'livestock' => $livestock,
@@ -61,13 +84,28 @@ class PublicLivestockController extends Controller
         ]);
     }
 
-    public function show(Livestock $livestock): Response
+    public function show(Livestock $livestock, GalleryImagePresenter $imagePresenter): Response
     {
         abort_unless($livestock->status === 'published', 404);
 
-        $livestock->load(['category:id,name,slug', 'images.media']);
+        $livestock->load([
+            'category:id,name,slug',
+            'images' => fn (HasMany $query) => $query
+                ->select(['id', 'livestock_id', 'sort_order', 'alt_text'])
+                ->with('media'),
+        ]);
 
         $recommendations = Livestock::query()
+            ->select([
+                'id',
+                'livestock_category_id',
+                'name',
+                'slug',
+                'breed',
+                'gender',
+                'age',
+                'health_status',
+            ])
             ->where('status', 'published')
             ->whereKeyNot($livestock->id)
             ->where(function ($query) use ($livestock): void {
@@ -77,22 +115,34 @@ class PublicLivestockController extends Controller
                     $query->orWhere('livestock_category_id', $livestock->livestock_category_id);
                 }
             })
-            ->with(['category:id,name,slug', 'images.media'])
+            ->with([
+                'category:id,name,slug',
+                'images' => fn (HasMany $query) => $query
+                    ->select(['id', 'livestock_id', 'sort_order'])
+                    ->limit(1)
+                    ->with('media'),
+            ])
             ->orderByDesc('featured')
             ->orderByDesc('published_at')
             ->limit(4)
             ->get()
-            ->map(fn (Livestock $animal): array => [
-                'id' => $animal->id,
-                'name' => $animal->name,
-                'slug' => $animal->slug,
-                'breed' => $animal->breed,
-                'gender' => $animal->gender,
-                'age' => $animal->age,
-                'health_status' => $animal->health_status,
-                'category' => $animal->category?->name,
-                'image' => $this->imageUrl($animal->images->first()),
-            ]);
+            ->map(function (Livestock $animal) use ($imagePresenter): array {
+                $media = $animal->images->first()?->getFirstMedia('images');
+                $image = $media !== null ? $imagePresenter->present($media) : null;
+
+                return [
+                    'id' => $animal->id,
+                    'name' => $animal->name,
+                    'slug' => $animal->slug,
+                    'breed' => $animal->breed,
+                    'gender' => $animal->gender,
+                    'age' => $animal->age,
+                    'health_status' => $animal->health_status,
+                    'category' => $animal->category?->name,
+                    'image' => $image['image_url'] ?? null,
+                    'image_srcset' => $image['srcset'] ?? null,
+                ];
+            });
 
         return Inertia::render('public/livestock/Show', [
             'livestock' => [
@@ -112,26 +162,20 @@ class PublicLivestockController extends Controller
                     'livestock' => $livestock->slug,
                 ]),
                 'category' => $livestock->category?->only(['name', 'slug']),
-                'images' => $livestock->images->map(fn (LivestockImage $image): array => [
-                    'id' => $image->id,
-                    'src' => $this->imageUrl($image),
-                    'thumbnail' => $this->imageUrl($image, 'thumbnail'),
-                    'alt_text' => $image->alt_text,
-                ])->all(),
+                'images' => $livestock->images->map(function (LivestockImage $image) use ($imagePresenter): array {
+                    $media = $image->getFirstMedia('images');
+                    $imageData = $media !== null ? $imagePresenter->present($media) : null;
+
+                    return [
+                        'id' => $image->id,
+                        'src' => $imageData['large_url'] ?? null,
+                        'thumbnail' => $imageData['thumbnail_url'] ?? null,
+                        'srcset' => $imageData['srcset'] ?? null,
+                        'alt_text' => $image->alt_text,
+                    ];
+                })->all(),
             ],
             'recommendations' => $recommendations,
         ]);
-    }
-
-    private function imageUrl(?LivestockImage $image, string $conversion = ''): ?string
-    {
-        if ($image === null) {
-            return null;
-        }
-
-        /** @var Media|null $media */
-        $media = $image->getFirstMedia('images');
-
-        return $media?->getUrl($conversion);
     }
 }

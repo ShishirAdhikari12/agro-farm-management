@@ -164,10 +164,14 @@ test('homepage shows only published livestock marked as featured', function () {
 });
 
 test('public visitors can view published livestock but not drafts', function () {
+    Storage::fake('public');
     $publishedAnimal = Livestock::factory()->create([
         'name' => 'Khari goat',
         'slug' => 'khari-goat',
     ]);
+    $image = LivestockImage::factory()->for($publishedAnimal)->create();
+    $media = $image->addMedia(UploadedFile::fake()->image('khari-goat.jpg'))
+        ->toMediaCollection('images');
     $draftAnimal = Livestock::factory()->draft()->create();
 
     $this->get(route('livestock.show', $publishedAnimal->slug))
@@ -175,7 +179,12 @@ test('public visitors can view published livestock but not drafts', function () 
         ->assertInertia(fn (Assert $page) => $page
             ->component('public/livestock/Show')
             ->where('livestock.id', $publishedAnimal->id)
-            ->where('livestock.name', 'Khari goat'),
+            ->where('livestock.name', 'Khari goat')
+            ->where('livestock.images.0.src', $media->getUrl('large'))
+            ->where('livestock.images.0.srcset', fn (string $srcset): bool => str_contains(
+                $srcset,
+                $media->getUrl('small').' 400w',
+            )),
         );
 
     $this->get(route('livestock.show', $draftAnimal->slug))
@@ -257,7 +266,7 @@ test('admin can reorder livestock images and update catalog thumbnails', functio
     $secondImage = $images->last();
     expect(getimagesize($firstImage->getFirstMedia('images')->getPath()))
         ->toMatchArray([0 => 1200, 1 => 900]);
-    $expectedImage = $secondImage->getFirstMedia('images')->getUrl();
+    $expectedImage = $secondImage->getFirstMedia('images')->getUrl('small');
     $expectedThumbnail = $secondImage->getFirstMedia('images')->getUrl('thumbnail');
 
     $this->post(route('admin.livestock.update', $livestock), [
@@ -274,12 +283,20 @@ test('admin can reorder livestock images and update catalog thumbnails', functio
 
     $this->get(route('livestock.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('livestock.data.0.image', $expectedImage),
+            ->where('livestock.data.0.image', $expectedImage)
+            ->where('livestock.data.0.image_srcset', fn (string $srcset): bool => str_contains(
+                $srcset,
+                $secondImage->getFirstMedia('images')->getUrl('large').' 1200w',
+            )),
         );
 
     $this->get(route('home'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('featuredLivestock.0.image', $expectedImage),
+            ->where('featuredLivestock.0.image', $expectedImage)
+            ->where('featuredLivestock.0.image_srcset', fn (string $srcset): bool => str_contains(
+                $srcset,
+                $secondImage->getFirstMedia('images')->getUrl('medium').' 800w',
+            )),
         );
 
     $this->actingAs($user)

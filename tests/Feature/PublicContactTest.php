@@ -93,3 +93,21 @@ test('contact email is optional and a phone number is required', function () {
 
     $this->assertDatabaseCount('communications', 1);
 });
+
+test('public contact submissions are rate limited', function () {
+    $payload = [
+        'name' => 'Avery Visitor',
+        'phone' => '+123456789',
+        'email' => 'avery@example.com',
+        'subject' => 'Farm visit',
+        'message' => 'What are your visiting hours?',
+    ];
+
+    foreach (range(1, 5) as $_) {
+        $this->post(route('contact.store'), $payload)->assertRedirect();
+    }
+
+    $this->post(route('contact.store'), $payload)->assertStatus(429);
+
+    $this->assertDatabaseCount('communications', 5);
+});

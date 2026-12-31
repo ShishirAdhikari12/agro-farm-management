@@ -7,6 +7,7 @@ export type CatalogProduct = {
     currency: string | null;
     category: string | null;
     image: string | null;
+    image_srcset: string | null;
 };
 
 export type PaginationLink = {

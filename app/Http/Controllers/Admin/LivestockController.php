@@ -7,6 +7,7 @@ use App\Http\Requests\SaveLivestockRequest;
 use App\Models\Livestock;
 use App\Models\LivestockCategory;
 use App\Models\LivestockImage;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -33,7 +34,24 @@ class LivestockController extends Controller
         $sortDirection = $direction === 'asc' ? 'asc' : 'desc';
 
         $livestock = Livestock::query()
-            ->with(['category:id,name', 'images.media'])
+            ->select([
+                'id',
+                'livestock_category_id',
+                'name',
+                'slug',
+                'breed',
+                'gender',
+                'age',
+                'status',
+                'updated_at',
+            ])
+            ->with([
+                'category:id,name',
+                'images' => fn (HasMany $query) => $query
+                    ->select(['id', 'livestock_id', 'sort_order'])
+                    ->limit(1)
+                    ->with('media'),
+            ])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")
@@ -334,7 +352,7 @@ class LivestockController extends Controller
         }
     }
 
-    private function imageUrl(?LivestockImage $image, string $conversion = ''): ?string
+    private function imageUrl(?LivestockImage $image, string $conversion = 'medium'): ?string
     {
         if ($image === null) {
             return null;

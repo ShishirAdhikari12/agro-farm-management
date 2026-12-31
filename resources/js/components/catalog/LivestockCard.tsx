@@ -20,6 +20,8 @@ export default function LivestockCard({ livestock }: Props) {
                     src={livestock.image ?? undefined}
                     alt={livestock.name}
                     className="aspect-[4/3] w-full bg-sidebar-accent"
+                    srcSet={livestock.image_srcset ?? undefined}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     imgProps={{
                         className:
                             'object-cover transition-transform duration-300 group-hover:scale-[1.03]',

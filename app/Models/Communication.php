@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Database\Factories\CommunicationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Communication extends Model
 {
+    /** @use HasFactory<CommunicationFactory> */
     use HasFactory;
 
     public const SOURCE_CONTACT = 'contact';
@@ -51,12 +55,29 @@ class Communication extends Model
         ];
     }
 
+    /**
+     * @return MorphTo<Model, $this>
+     */
     public function source(): MorphTo
     {
         return $this->morphTo(__FUNCTION__, 'source_type', 'source_id')
+            ->constrain([
+                Product::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                Livestock::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+            ])
             ->morphWith([
-                Product::class => ['images.media'],
-                Livestock::class => ['images.media'],
+                Product::class => [
+                    'images' => fn (HasMany $query) => $query
+                        ->select(['id', 'product_id', 'sort_order'])
+                        ->limit(1)
+                        ->with('media'),
+                ],
+                Livestock::class => [
+                    'images' => fn (HasMany $query) => $query
+                        ->select(['id', 'livestock_id', 'sort_order'])
+                        ->limit(1)
+                        ->with('media'),
+                ],
             ]);
     }
 
@@ -107,6 +128,16 @@ class Communication extends Model
 
         $media = $image->getFirstMedia('images');
 
-        return $media?->getUrl('thumbnail') ?? $media?->getUrl();
+        if ($media === null) {
+            return null;
+        }
+
+        foreach (['thumbnail', 'small', 'medium', 'large'] as $conversion) {
+            if ($media->hasGeneratedConversion($conversion)) {
+                return $media->getUrl($conversion);
+            }
+        }
+
+        return null;
     }
 }

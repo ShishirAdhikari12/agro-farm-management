@@ -10,7 +10,10 @@ import { home } from '@/routes';
 import livestockRoutes from '@/routes/livestock';
 import type { CatalogLivestock } from '@/components/catalog/livestock-types';
 
-type LivestockDetail = Omit<CatalogLivestock, 'category' | 'image'> & {
+type LivestockDetail = Omit<
+    CatalogLivestock,
+    'category' | 'image' | 'image_srcset'
+> & {
     description: string | null;
     seo_title: string | null;
     seo_description: string | null;
@@ -20,6 +23,7 @@ type LivestockDetail = Omit<CatalogLivestock, 'category' | 'image'> & {
         id: number;
         src: string | null;
         thumbnail: string | null;
+        srcset: string | null;
         alt_text: string | null;
     }[];
 };
@@ -79,6 +83,8 @@ export default function Show({ livestock, recommendations }: Props) {
                                 src={selectedImage?.src ?? undefined}
                                 alt={selectedImage?.alt_text ?? livestock.name}
                                 className="aspect-square w-full overflow-hidden rounded-md bg-sidebar-accent"
+                                srcSet={selectedImage?.srcset ?? undefined}
+                                sizes="(max-width: 1023px) 100vw, 50vw"
                                 imgProps={{ className: 'object-cover' }}
                                 fallback={
                                     <div className="flex aspect-square items-center justify-center rounded-md bg-sidebar-accent text-muted-foreground">

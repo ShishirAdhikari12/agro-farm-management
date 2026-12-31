@@ -52,6 +52,7 @@ class SearchService
             ->with([
                 'images' => fn (HasMany $builder) => $builder
                     ->select(['id', 'product_id', 'sort_order'])
+                    ->limit(1)
                     ->with(['media' => fn (MorphMany $mediaQuery) => $mediaQuery
                         ->where('collection_name', 'images')]),
             ])
@@ -83,6 +84,7 @@ class SearchService
             ->with([
                 'images' => fn (HasMany $builder) => $builder
                     ->select(['id', 'livestock_id', 'sort_order'])
+                    ->limit(1)
                     ->with(['media' => fn (MorphMany $mediaQuery) => $mediaQuery
                         ->where('collection_name', 'images')]),
             ])

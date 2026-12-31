@@ -7,6 +7,7 @@ use App\Http\Requests\SaveProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -32,7 +33,22 @@ class ProductController extends Controller
         $sortable = ['name', 'category', 'status', 'availability_status', 'updated_at', 'created_at'];
 
         $products = Product::query()
-            ->with(['category:id,name', 'images.media'])
+            ->select([
+                'id',
+                'category_id',
+                'name',
+                'slug',
+                'availability_status',
+                'status',
+                'updated_at',
+            ])
+            ->with([
+                'category:id,name',
+                'images' => fn (HasMany $query) => $query
+                    ->select(['id', 'product_id', 'sort_order'])
+                    ->limit(1)
+                    ->with('media'),
+            ])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")
@@ -316,7 +332,7 @@ class ProductController extends Controller
         }
     }
 
-    private function imageUrl(?ProductImage $image, string $conversion = ''): ?string
+    private function imageUrl(?ProductImage $image, string $conversion = 'medium'): ?string
     {
         if ($image === null) {
             return null;

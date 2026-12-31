@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,22 +14,24 @@ class PublicNewsController extends Controller
         $pinnedPosts = BlogPost::query()
             ->published()
             ->where('is_pinned', true)
-            ->with('media')
+            ->with(['media' => fn (MorphMany $query) => $query
+                ->where('collection_name', 'featured_image')])
             ->orderByDesc('pinned_at')
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit(3)
-            ->get()
+            ->get(['id', 'title', 'slug', 'excerpt', 'published_at', 'is_pinned'])
             ->map(fn (BlogPost $blogPost): array => $this->cardData($blogPost))
             ->all();
 
         $posts = BlogPost::query()
             ->published()
             ->where('is_pinned', false)
-            ->with('media')
+            ->with(['media' => fn (MorphMany $query) => $query
+                ->where('collection_name', 'featured_image')])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
-            ->paginate(12)
+            ->paginate(12, ['id', 'title', 'slug', 'excerpt', 'published_at', 'is_pinned'])
             ->withQueryString()
             ->through(fn (BlogPost $blogPost): array => $this->cardData($blogPost));
 
@@ -41,16 +44,18 @@ class PublicNewsController extends Controller
     public function show(BlogPost $blogPost): Response
     {
         abort_unless($blogPost->status === BlogPost::STATUS_PUBLISHED, 404);
-        $blogPost->load('media');
+        $blogPost->load(['media' => fn (MorphMany $query) => $query
+            ->where('collection_name', 'featured_image')]);
 
         $latestNews = BlogPost::query()
             ->published()
             ->whereKeyNot($blogPost->getKey())
-            ->with('media')
+            ->with(['media' => fn (MorphMany $query) => $query
+                ->where('collection_name', 'featured_image')])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit(3)
-            ->get()
+            ->get(['id', 'title', 'slug', 'excerpt', 'published_at', 'is_pinned'])
             ->map(fn (BlogPost $latestPost): array => $this->cardData($latestPost))
             ->all();
 

@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BlogPost;
 use App\Models\GalleryItem;
+use App\Models\Livestock;
+use App\Models\Product;
 use App\Services\GalleryImagePresenter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,7 +19,17 @@ class PublicGalleryController extends Controller
     {
         $items = GalleryItem::query()
             ->publiclyAvailable()
-            ->with(['source', 'sourceMedia', 'media'])
+            ->with([
+                'source' => function (MorphTo $morphTo): void {
+                    $morphTo->constrain([
+                        Product::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                        Livestock::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                        BlogPost::class => fn (Builder $query) => $query->select(['id', 'title', 'slug']),
+                    ]);
+                },
+                'sourceMedia',
+                'media',
+            ])
             ->orderByDesc('is_pinned')
             ->orderBy('pin_order')
             ->orderBy('display_order')
@@ -70,7 +84,17 @@ class PublicGalleryController extends Controller
                     });
                 }
             })
-            ->with(['source', 'sourceMedia', 'media'])
+            ->with([
+                'source' => function (MorphTo $morphTo): void {
+                    $morphTo->constrain([
+                        Product::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                        Livestock::class => fn (Builder $query) => $query->select(['id', 'name', 'slug']),
+                        BlogPost::class => fn (Builder $query) => $query->select(['id', 'title', 'slug']),
+                    ]);
+                },
+                'sourceMedia',
+                'media',
+            ])
             ->orderByDesc('is_pinned')
             ->orderBy('pin_order')
             ->orderBy('display_order')

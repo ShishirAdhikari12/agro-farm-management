@@ -12,6 +12,7 @@ use App\Models\Testimonial;
 use App\Services\GalleryImagePresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,6 +39,7 @@ class PublicSiteController extends Controller
                     'category:id,name,slug',
                     'images' => fn (HasMany $query) => $query
                         ->select(['id', 'product_id', 'sort_order'])
+                        ->limit(1)
                         ->with('media'),
                 ])
                 ->orderByDesc('published_at')
@@ -52,18 +54,22 @@ class PublicSiteController extends Controller
                     'price',
                     'currency',
                 ])
-                ->map(fn (Product $product): array => [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'slug' => $product->slug,
-                    'short_description' => $product->short_description,
-                    'price' => $product->price,
-                    'currency' => $product->currency,
-                    'category' => $product->category?->name,
-                    'image' => $product->images->first()
-                        ?->getFirstMedia('images')
-                        ?->getUrl(),
-                ])
+                ->map(function (Product $product) use ($galleryImagePresenter): array {
+                    $media = $product->images->first()?->getFirstMedia('images');
+                    $image = $media !== null ? $galleryImagePresenter->present($media) : null;
+
+                    return [
+                        'id' => $product->id,
+                        'name' => $product->name,
+                        'slug' => $product->slug,
+                        'short_description' => $product->short_description,
+                        'price' => $product->price,
+                        'currency' => $product->currency,
+                        'category' => $product->category?->name,
+                        'image' => $image['image_url'] ?? null,
+                        'image_srcset' => $image['srcset'] ?? null,
+                    ];
+                })
                 ->all(),
             'featuredLivestock' => Livestock::query()
                 ->where('featured', true)
@@ -72,6 +78,7 @@ class PublicSiteController extends Controller
                     'category:id,name,slug',
                     'images' => fn (HasMany $query) => $query
                         ->select(['id', 'livestock_id', 'sort_order'])
+                        ->limit(1)
                         ->with('media'),
                 ])
                 ->orderByDesc('published_at')
@@ -87,19 +94,23 @@ class PublicSiteController extends Controller
                     'age',
                     'health_status',
                 ])
-                ->map(fn (Livestock $animal): array => [
-                    'id' => $animal->id,
-                    'name' => $animal->name,
-                    'slug' => $animal->slug,
-                    'breed' => $animal->breed,
-                    'gender' => $animal->gender,
-                    'age' => $animal->age,
-                    'health_status' => $animal->health_status,
-                    'category' => $animal->category?->name,
-                    'image' => $animal->images->first()
-                        ?->getFirstMedia('images')
-                        ?->getUrl(),
-                ])
+                ->map(function (Livestock $animal) use ($galleryImagePresenter): array {
+                    $media = $animal->images->first()?->getFirstMedia('images');
+                    $image = $media !== null ? $galleryImagePresenter->present($media) : null;
+
+                    return [
+                        'id' => $animal->id,
+                        'name' => $animal->name,
+                        'slug' => $animal->slug,
+                        'breed' => $animal->breed,
+                        'gender' => $animal->gender,
+                        'age' => $animal->age,
+                        'health_status' => $animal->health_status,
+                        'category' => $animal->category?->name,
+                        'image' => $image['image_url'] ?? null,
+                        'image_srcset' => $image['srcset'] ?? null,
+                    ];
+                })
                 ->all(),
             'testimonials' => Testimonial::query()
                 ->where('is_active', true)
@@ -125,7 +136,7 @@ class PublicSiteController extends Controller
                 ->all(),
             'latestNews' => BlogPost::query()
                 ->published()
-                ->with('media')
+                ->with(['media' => fn (MorphMany $query) => $query->where('collection_name', 'featured_image')])
                 ->orderByDesc('published_at')
                 ->orderByDesc('id')
                 ->limit(3)
