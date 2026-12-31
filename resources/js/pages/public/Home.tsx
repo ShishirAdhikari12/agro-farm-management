@@ -3,6 +3,7 @@ import type { CatalogLivestock } from '@/components/catalog/livestock-types';
 import type { CatalogProduct } from '@/components/catalog/types';
 import type { FaqItem } from '@/components/public/FaqList';
 import type { NewsCardData } from '@/components/public/NewsCard';
+import ScrollToTopButton from '@/components/public/ScrollToTopButton';
 import AboutPreview from '@/components/public/sections/AboutPreview';
 import AgroTourismPreview from '@/components/public/sections/AgroTourismPreview';
 import Hero from '@/components/public/sections/Hero';
@@ -56,6 +57,7 @@ export default function Home({
                     <ContactSection siteSettings={siteSettings} />
                 </div>
             </div>
+            <ScrollToTopButton />
         </>
     );
 }
