@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Faq;
 use App\Models\Livestock;
 use App\Models\Product;
 use App\Models\SiteSetting;
+use App\Models\Testimonial;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -64,6 +66,21 @@ class PublicSiteController extends Controller
                         ?->getUrl(),
                 ])
                 ->all(),
+            'testimonials' => Testimonial::query()
+                ->where('is_active', true)
+                ->with('media')
+                ->orderBy('display_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Testimonial $testimonial): array => [
+                    'id' => $testimonial->id,
+                    'customer_name' => $testimonial->customer_name,
+                    'location' => $testimonial->location,
+                    'rating' => $testimonial->rating,
+                    'review' => $testimonial->review,
+                    'photo_url' => $testimonial->photoUrl(),
+                ])
+                ->all(),
         ]);
     }
 
@@ -79,5 +96,16 @@ class PublicSiteController extends Controller
     public function contact(): Response
     {
         return Inertia::render('public/Contact');
+    }
+
+    public function faq(): Response
+    {
+        return Inertia::render('public/Faq', [
+            'faqs' => Faq::query()
+                ->where('is_active', true)
+                ->orderBy('display_order')
+                ->orderBy('id')
+                ->get(['id', 'question', 'answer']),
+        ]);
     }
 }

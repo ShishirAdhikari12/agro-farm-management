@@ -7,17 +7,22 @@ import type { SiteSetting } from '@/types/site-settings';
 import FeaturedProducts from '@/components/public/sections/FeaturedProducts';
 import FeaturedLivestocks from '@/components/public/sections/FeaturedLivestocks';
 import ContactSection from '@/components/public/sections/ContactSection';
+import Testimonials, {
+    type TestimonialItem,
+} from '@/components/public/sections/Testimonials';
 
 type Props = {
     siteSettings: SiteSetting;
     featuredProducts: CatalogProduct[];
     featuredLivestock: CatalogLivestock[];
+    testimonials: TestimonialItem[];
 };
 
 export default function Home({
     siteSettings,
     featuredProducts,
     featuredLivestock,
+    testimonials,
 }: Props) {
     return (
         <>
@@ -41,6 +46,10 @@ export default function Home({
                     <FeaturedLivestocks
                         featuredLivestocks={featuredLivestock}
                     />
+                )}
+
+                {testimonials.length > 0 && (
+                    <Testimonials testimonials={testimonials} />
                 )}
             </main>
         </>

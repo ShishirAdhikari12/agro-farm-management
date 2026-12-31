@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { about, contact, home } from '@/routes';
+import { about, contact, faq, home } from '@/routes';
 import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
 import type { SiteSetting } from '@/types/site-settings';
@@ -29,7 +29,7 @@ const helpfulLinks: FooterLink[] = [
     { label: 'About', href: about().url },
     { label: 'Contact', href: contact().url },
     { label: 'Gallery' },
-    { label: 'FAQ' },
+    { label: 'FAQ', href: faq().url },
     { label: 'Privacy policy' },
 ];
 
@@ -65,6 +65,7 @@ export default function PublicFooter() {
         !url.startsWith(`${home().url}?`) &&
         !url.startsWith(about().url) &&
         !url.startsWith(contact().url) &&
+        !url.startsWith(faq().url) &&
         !url.startsWith(productRoutes.index().url) &&
         !url.startsWith(livestockRoutes.index().url)
     ) {

@@ -2,11 +2,13 @@ import { Link } from '@inertiajs/react';
 import {
     Beef,
     BookOpen,
+    CircleHelp,
     FolderGit2,
     Inbox,
     LayoutGrid,
     Package,
     Settings,
+    Star,
     Tags,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -31,6 +33,8 @@ import type { NavItem } from '@/types';
 // import siteSettingsRoutes from '@/routes/siteSettingsRoutes';
 import siteSettingsRoutes from '@/routes/admin/siteSettingsRoutes';
 import inboxRoutes from '@/routes/admin/inbox';
+import faqRoutes from '@/routes/admin/faqs';
+import testimonialRoutes from '@/routes/admin/testimonials';
 
 const mainNavItems: NavItem[] = [
     {
@@ -42,6 +46,16 @@ const mainNavItems: NavItem[] = [
         title: 'Inbox',
         href: inboxRoutes.index(),
         icon: Inbox,
+    },
+    {
+        title: 'Testimonials',
+        href: testimonialRoutes.index(),
+        icon: Star,
+    },
+    {
+        title: 'FAQs',
+        href: faqRoutes.index(),
+        icon: CircleHelp,
     },
     {
         title: 'Products',

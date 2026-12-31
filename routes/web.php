@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\LivestockCategoryController;
 use App\Http\Controllers\Admin\LivestockController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicContactController;
 use App\Http\Controllers\PublicInquiryController;
@@ -20,6 +22,8 @@ Route::get('/about', [PublicSiteController::class, 'about'])
     ->name('about');
 Route::get('/contact', [PublicSiteController::class, 'contact'])
     ->name('contact');
+Route::get('/faq', [PublicSiteController::class, 'faq'])
+    ->name('faq');
 Route::post('/contact', [PublicContactController::class, 'store'])
     ->name('contact.store');
 Route::post('/products/{product:slug}/inquiries', [PublicInquiryController::class, 'storeProduct'])
@@ -51,6 +55,8 @@ Route::prefix('admin')
         Route::patch('inbox/{communication}/reply', [InboxController::class, 'markContacted'])
             ->name('inbox.reply');
 
+        Route::resource('testimonials', TestimonialController::class)->except(['show']);
+        Route::resource('faqs', FaqController::class)->except(['show']);
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::delete('livestock/{livestock}/images/{image}', [LivestockController::class, 'destroyImage'])
             ->scopeBindings()
