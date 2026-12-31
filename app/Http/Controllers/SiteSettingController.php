@@ -106,6 +106,20 @@ class SiteSettingController extends Controller
             if (! $disk->exists($storedPath)) {
                 throw new RuntimeException('The optimized site image was not written to the public disk.');
             }
+
+            if ($filename === 'hero') {
+                $responsivePath = 'site-settings/hero-small.webp';
+
+                Image::load($file->getPathname())
+                    ->width(640)
+                    ->format('webp')
+                    ->quality($quality)
+                    ->save($disk->path($responsivePath));
+
+                if (! $disk->exists($responsivePath)) {
+                    throw new RuntimeException('The responsive hero image was not written to the public disk.');
+                }
+            }
         }
 
         $previousPath = $settings->getAttribute($attribute);

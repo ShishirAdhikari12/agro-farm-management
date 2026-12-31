@@ -72,6 +72,8 @@ export default function Hero({ siteSettings }: Props) {
 
                 <Image
                     src={siteSettings.hero_image ?? undefined}
+                    srcSet={siteSettings.hero_image_srcset ?? undefined}
+                    sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw"
                     alt={`A view of ${siteSettings.farm_name}`}
                     loading="eager"
                     fetchPriority="high"

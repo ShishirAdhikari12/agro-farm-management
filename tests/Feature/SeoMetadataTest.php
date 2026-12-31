@@ -3,6 +3,7 @@
 use App\Models\BlogPost;
 use App\Models\Livestock;
 use App\Models\Product;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -12,8 +13,13 @@ test('public pages receive canonical metadata and organization structured data',
     $this->get(route('home'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('seo.title', 'Sirjanshil')
-            ->where('seo.canonical_url', route('home')),
+            ->where('seo.title', 'Sirjanshil | Fresh Farm Products & Agro Tourism')
+            ->where('seo.description', 'Discover fresh agricultural products, healthy livestock, and farm experiences at Sirjanshil.')
+            ->where('seo.canonical_url', route('home'))
+            ->where('seo.image_url', fn (string $url): bool => str_ends_with($url, '/images/og-image.jpg'))
+            ->where('siteSettings.hero_image_srcset', fn (?string $srcset): bool => is_string($srcset)
+                && str_contains($srcset, 'hero-small.webp 640w')
+                && str_contains($srcset, 'hero.webp 1280w')),
         );
 
     $this->get(route('products.index'))
@@ -23,6 +29,31 @@ test('public pages receive canonical metadata and organization structured data',
             ->where('seo.canonical_url', route('products.index'))
             ->where('seo.structured_data.0.@type', 'Organization')
             ->where('seo.image_url', fn (string $url): bool => str_ends_with($url, '/images/og-image.jpg')),
+        );
+});
+
+test('homepage organization schema includes configured contact, address, and social links', function () {
+    SiteSetting::query()->create([
+        'farm_name' => 'Sirjanshil Agriculture & Livestock Farm',
+        'phone' => '+977-9800000000',
+        'email' => 'hello@sirjanshil.example',
+        'address' => 'Kathmandu, Nepal',
+        'facebook' => 'https://facebook.com/sirjanshil',
+        'instagram' => 'https://instagram.com/sirjanshil',
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('seo.title', 'Sirjanshil Agriculture & Livestock Farm | Fresh Farm Products & Agro Tourism')
+            ->where('seo.description', 'Discover fresh agricultural products, healthy livestock, and farm experiences at Sirjanshil Agriculture & Livestock Farm.')
+            ->where('seo.structured_data.0.name', 'Sirjanshil Agriculture & Livestock Farm')
+            ->where('seo.structured_data.0.url', route('home'))
+            ->where('seo.structured_data.0.address.streetAddress', 'Kathmandu, Nepal')
+            ->where('seo.structured_data.0.contactPoint.0.telephone', '+977-9800000000')
+            ->where('seo.structured_data.0.contactPoint.0.email', 'hello@sirjanshil.example')
+            ->where('seo.structured_data.0.sameAs.0', 'https://facebook.com/sirjanshil')
+            ->where('seo.structured_data.0.sameAs.1', 'https://instagram.com/sirjanshil'),
         );
 });
 
@@ -190,7 +221,7 @@ test('sitemap only lists public published content and robots blocks admin', func
         ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
 
     expect($sitemap->getContent())
-        ->toStartWith('<?xml')
+        ->toStartWith('<urlset')
         ->toContain(route('products.show', $publishedProduct->slug))
         ->toContain(route('livestock.show', $publishedLivestock->slug))
         ->toContain(route('news.show', $publishedPost->slug))

@@ -182,7 +182,14 @@ test('only optimized webp files are stored for uploaded site images', function (
         expect(Storage::disk('public')->size($relativePath))->toBeLessThan($uploads[$attribute]->getSize());
     }
 
-    expect(Storage::disk('public')->allFiles())->toHaveCount(3);
+    $responsiveHero = getimagesizefromstring(Storage::disk('public')->get('site-settings/hero-small.webp'));
+
+    expect($responsiveHero['mime'])->toBe('image/webp');
+    expect($responsiveHero[0])->toBeLessThanOrEqual(640);
+    expect($settings->heroImageSrcset())
+        ->toContain(Storage::disk('public')->url('site-settings/hero-small.webp').' 640w')
+        ->toContain(Storage::disk('public')->url('site-settings/hero.webp').' 1280w');
+    expect(Storage::disk('public')->allFiles())->toHaveCount(4);
 });
 
 test('svg logo favicon and hero uploads are stored without raster conversion', function () {

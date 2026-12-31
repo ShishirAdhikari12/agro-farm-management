@@ -46,16 +46,21 @@ class SeoMetadata
         [$title, $description] = $pageMetadata;
 
         if ($routeName === 'home') {
-            $title = $siteSettings->farm_name ?: 'Home';
-            $description = $siteSettings->tagline ?: $description;
+            $farmName = $siteSettings->farm_name ?: 'Sirjanshil Agriculture & Livestock Farm';
+            $title = "{$farmName} | Fresh Farm Products & Agro Tourism";
+            $description = "Discover fresh agricultural products, healthy livestock, and farm experiences at {$farmName}.";
         }
 
         return $this->build(
             title: $title,
             descriptionSources: [$description],
-            imageUrl: in_array($routeName, ['home', 'about'], true)
-                ? $siteSettings->heroImageUrl()
-                : null,
+            imageUrl: match ($routeName) {
+                'home' => $siteSettings->use_database_hero
+                    ? $siteSettings->heroImageUrl()
+                    : asset('images/og-image.jpg'),
+                'about' => $siteSettings->heroImageUrl(),
+                default => null,
+            },
             canonicalUrl: $request->url(),
             siteSettings: $siteSettings,
         );
@@ -92,7 +97,9 @@ class SeoMetadata
         $farmName = trim((string) ($siteSettings->farm_name ?: config('app.name') ?: 'Farm'));
         $resolvedTitle = trim((string) $customTitle) ?: trim($title) ?: $farmName;
 
-        if ($resolvedTitle !== $farmName && ! Str::endsWith($resolvedTitle, "| {$farmName}")) {
+        if ($resolvedTitle !== $farmName
+            && ! Str::endsWith($resolvedTitle, "| {$farmName}")
+            && ! Str::startsWith($resolvedTitle, "{$farmName} |")) {
             $resolvedTitle .= " | {$farmName}";
         }
 
@@ -195,6 +202,8 @@ class SeoMetadata
             'url' => route('home'),
             'logo' => $siteSettings->logoUrl() ?: asset('logo.svg'),
             'image' => $imageUrl,
+            'description' => $siteSettings->tagline
+                ?: 'Discover fresh agricultural products, healthy livestock, and farm experiences at '.($siteSettings->farm_name ?: 'Sirjanshil').'.',
         ];
 
         if ($siteSettings->address) {
@@ -211,6 +220,17 @@ class SeoMetadata
                 ...($siteSettings->phone ? ['telephone' => $siteSettings->phone] : []),
                 ...($siteSettings->email ? ['email' => $siteSettings->email] : []),
             ]];
+        }
+
+        $socialLinks = array_values(array_filter([
+            $siteSettings->facebook,
+            $siteSettings->instagram,
+            $siteSettings->youtube,
+            $siteSettings->tiktok,
+        ]));
+
+        if ($socialLinks !== []) {
+            $schema['sameAs'] = $socialLinks;
         }
 
         return $schema;

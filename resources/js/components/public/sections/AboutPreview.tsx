@@ -41,6 +41,8 @@ export default function AboutPreview({ siteSettings }: Props) {
 
                 <Image
                     src={siteSettings.hero_image ?? undefined}
+                    srcSet={siteSettings.hero_image_srcset ?? undefined}
+                    sizes="(min-width: 768px) 50vw, 100vw"
                     alt={`The farm at ${siteSettings.farm_name}`}
                     className="h-56 w-full bg-sidebar-accent sm:h-72 md:h-full md:min-h-80"
                     imgProps={{

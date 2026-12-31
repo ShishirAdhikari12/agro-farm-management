@@ -12,6 +12,7 @@ export type SiteSetting = {
     hero_title: string | null;
     hero_subtitle: string | null;
     hero_image: string | null;
+    hero_image_srcset?: string | null;
     use_database_hero: boolean;
 
     phone: string | null;

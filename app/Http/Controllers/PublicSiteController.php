@@ -31,6 +31,7 @@ class PublicSiteController extends Controller
                 'logo' => $siteSettings->logoUrl(),
                 'favicon' => $siteSettings->faviconUrl(),
                 'hero_image' => $siteSettings->heroImageUrl(),
+                'hero_image_srcset' => $siteSettings->heroImageSrcset(),
             ],
             'featuredProducts' => Product::query()
                 ->where('featured', true)

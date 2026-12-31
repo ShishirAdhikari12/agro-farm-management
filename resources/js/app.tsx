@@ -30,7 +30,10 @@ if (appRoot.dataset.inertiaBootstrapped !== 'true') {
                 return farmName;
             }
 
-            if (title?.endsWith(seoSuffix)) {
+            if (
+                title?.endsWith(seoSuffix) ||
+                title?.startsWith(`${farmName} |`)
+            ) {
                 return title;
             }
 
