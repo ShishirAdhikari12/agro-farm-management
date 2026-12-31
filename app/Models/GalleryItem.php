@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\GalleryItemFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +42,30 @@ class GalleryItem extends Model implements HasMedia
     public function source(): MorphTo
     {
         return $this->morphTo('source', 'source_type', 'source_id');
+    }
+
+    public function scopePubliclyAvailable(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull('source_media_id')
+            ->where(function (Builder $query): void {
+                $query->where(function (Builder $uploadQuery): void {
+                    $uploadQuery->where('source_type', 'upload')
+                        ->whereHas('media');
+                })
+                    ->orWhere(function (Builder $productQuery): void {
+                        $productQuery->where('source_type', 'product')
+                            ->whereHasMorph('source', [Product::class], fn (Builder $query) => $query->where('status', 'published'));
+                    })
+                    ->orWhere(function (Builder $livestockQuery): void {
+                        $livestockQuery->where('source_type', 'livestock')
+                            ->whereHasMorph('source', [Livestock::class], fn (Builder $query) => $query->where('status', 'published'));
+                    })
+                    ->orWhere(function (Builder $blogQuery): void {
+                        $blogQuery->where('source_type', 'blog')
+                            ->whereHasMorph('source', [BlogPost::class], fn (Builder $query) => $query->where('status', BlogPost::STATUS_PUBLISHED));
+                    });
+            });
     }
 
     public function sourceMedia(): BelongsTo

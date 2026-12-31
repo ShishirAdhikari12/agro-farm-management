@@ -2,10 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BlogPost;
 use App\Models\GalleryItem;
-use App\Models\Livestock;
-use App\Models\Product;
 use App\Services\GalleryImagePresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -16,7 +13,8 @@ class PublicGalleryController extends Controller
 {
     public function index(GalleryImagePresenter $presenter): Response
     {
-        $items = $this->publicItemsQuery()
+        $items = GalleryItem::query()
+            ->publiclyAvailable()
             ->with(['source', 'sourceMedia', 'media'])
             ->orderByDesc('is_pinned')
             ->orderBy('pin_order')
@@ -47,30 +45,6 @@ class PublicGalleryController extends Controller
         ]);
     }
 
-    private function publicItemsQuery(): Builder
-    {
-        return GalleryItem::query()
-            ->whereNotNull('source_media_id')
-            ->where(function (Builder $query): void {
-                $query->where(function (Builder $uploadQuery): void {
-                    $uploadQuery->where('source_type', 'upload')
-                        ->whereHas('media');
-                })
-                    ->orWhere(function (Builder $productQuery): void {
-                        $productQuery->where('source_type', 'product')
-                            ->whereHasMorph('source', [Product::class], fn (Builder $query) => $query->where('status', 'published'));
-                    })
-                    ->orWhere(function (Builder $livestockQuery): void {
-                        $livestockQuery->where('source_type', 'livestock')
-                            ->whereHasMorph('source', [Livestock::class], fn (Builder $query) => $query->where('status', 'published'));
-                    })
-                    ->orWhere(function (Builder $blogQuery): void {
-                        $blogQuery->where('source_type', 'blog')
-                            ->whereHasMorph('source', [BlogPost::class], fn (Builder $query) => $query->where('status', BlogPost::STATUS_PUBLISHED));
-                    });
-            });
-    }
-
     /**
      * @param  Collection<int, GalleryItem>  $items
      * @return Collection<string, Collection<int, GalleryItem>>
@@ -86,7 +60,8 @@ class PublicGalleryController extends Controller
             return collect();
         }
 
-        $relatedItems = $this->publicItemsQuery()
+        $relatedItems = GalleryItem::query()
+            ->publiclyAvailable()
             ->where(function (Builder $query) use ($sourceIdsByType): void {
                 foreach ($sourceIdsByType as $sourceType => $sourceIds) {
                     $query->orWhere(function (Builder $sourceQuery) use ($sourceType, $sourceIds): void {

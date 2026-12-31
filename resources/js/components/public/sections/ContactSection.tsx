@@ -12,7 +12,7 @@ export default function ContactSection({ siteSettings }: Props) {
     return (
         <section
             aria-labelledby="home-contact-heading"
-            className="mt-8 grid overflow-hidden rounded-xl md:grid-cols-[1.4fr_1fr]"
+            className="mt-10 grid overflow-hidden rounded-2xl border border-border shadow-sm md:mt-14 md:grid-cols-[1.4fr_1fr]"
         >
             <div className="flex flex-col justify-center bg-secondary p-6 text-secondary-foreground sm:p-8 lg:p-10">
                 <h2

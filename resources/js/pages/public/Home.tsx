@@ -1,12 +1,20 @@
 import { Head } from '@inertiajs/react';
-import SiteFavicon from '@/components/site-favicon';
 import type { CatalogLivestock } from '@/components/catalog/livestock-types';
 import type { CatalogProduct } from '@/components/catalog/types';
+import type { FaqItem } from '@/components/public/FaqList';
+import type { NewsCardData } from '@/components/public/NewsCard';
+import AboutPreview from '@/components/public/sections/AboutPreview';
+import AgroTourismPreview from '@/components/public/sections/AgroTourismPreview';
 import Hero from '@/components/public/sections/Hero';
 import type { SiteSetting } from '@/types/site-settings';
 import FeaturedProducts from '@/components/public/sections/FeaturedProducts';
 import FeaturedLivestocks from '@/components/public/sections/FeaturedLivestocks';
 import ContactSection from '@/components/public/sections/ContactSection';
+import FaqPreview from '@/components/public/sections/FaqPreview';
+import GalleryPreview, {
+    type GalleryPreviewItem,
+} from '@/components/public/sections/GalleryPreview';
+import NewsPreview from '@/components/public/sections/NewsPreview';
 import Testimonials, {
     type TestimonialItem,
 } from '@/components/public/sections/Testimonials';
@@ -16,6 +24,9 @@ type Props = {
     featuredProducts: CatalogProduct[];
     featuredLivestock: CatalogLivestock[];
     testimonials: TestimonialItem[];
+    latestNews: NewsCardData[];
+    galleryPreview: GalleryPreviewItem[];
+    faqs: FaqItem[];
 };
 
 export default function Home({
@@ -23,35 +34,28 @@ export default function Home({
     featuredProducts,
     featuredLivestock,
     testimonials,
+    latestNews,
+    galleryPreview,
+    faqs,
 }: Props) {
     return (
         <>
-            <SiteFavicon />
+            <Head title="Home" />
 
-            <Head title="" />
-
-            <main className="bg-background p-4 md:p-8 lg:px-12 lg:py-8">
-                {/* hero section  */}
+            <div className="mx-auto w-full max-w-7xl bg-background px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
                 <Hero siteSettings={siteSettings} />
-
-                <ContactSection siteSettings={siteSettings} />
-
-                {/* featured products section  */}
-                {featuredProducts.length > 0 && (
-                    <FeaturedProducts featuredProducts={featuredProducts} />
-                )}
-
-                {/* featured livestocks section  */}
-                {featuredLivestock.length > 0 && (
-                    <FeaturedLivestocks
-                        featuredLivestocks={featuredLivestock}
-                    />
-                )}
-
-                {testimonials.length > 0 && (
-                    <Testimonials testimonials={testimonials} />
-                )}
-            </main>
+                <AboutPreview siteSettings={siteSettings} />
+                <FeaturedProducts featuredProducts={featuredProducts} />
+                <FeaturedLivestocks featuredLivestocks={featuredLivestock} />
+                <NewsPreview posts={latestNews} />
+                <GalleryPreview items={galleryPreview} />
+                <AgroTourismPreview />
+                <Testimonials testimonials={testimonials} />
+                <FaqPreview faqs={faqs} />
+                <div className="scroll-reveal">
+                    <ContactSection siteSettings={siteSettings} />
+                </div>
+            </div>
         </>
     );
 }

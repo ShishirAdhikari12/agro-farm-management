@@ -1,8 +1,13 @@
 <?php
 
+use App\Models\BlogPost;
 use App\Models\Category;
+use App\Models\Faq;
+use App\Models\GalleryItem;
+use App\Models\Livestock;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -169,6 +174,74 @@ test('homepage shows only published products marked as featured', function () {
             ->has('featuredProducts', 1)
             ->where('featuredProducts.0.id', $featuredProduct->id)
             ->where('featuredProducts.0.slug', $featuredProduct->slug),
+        );
+});
+
+test('homepage previews are limited and exclude inactive or unpublished content', function () {
+    Storage::fake('public');
+    $featuredProducts = Product::factory()
+        ->count(4)
+        ->create(['featured' => true]);
+    $featuredLivestock = Livestock::factory()
+        ->count(4)
+        ->create(['featured' => true]);
+    BlogPost::factory()->published()->create([
+        'title' => 'Older farm update',
+        'published_at' => now()->subDays(2),
+    ]);
+    $latestPost = BlogPost::factory()->published()->create([
+        'title' => 'Latest farm update',
+        'published_at' => now(),
+    ]);
+    BlogPost::factory()->create([
+        'title' => 'Private draft',
+    ]);
+    Faq::factory()->count(4)->create();
+    Faq::factory()->inactive()->create(['question' => 'Inactive question']);
+    Testimonial::factory()->count(4)->create();
+    Testimonial::factory()->inactive()->create(['customer_name' => 'Hidden visitor']);
+
+    $publicProduct = Product::factory()->create(['name' => 'Public gallery source']);
+    $draftProduct = Product::factory()->draft()->create(['name' => 'Draft gallery source']);
+    $publicMedia = ProductImage::factory()
+        ->for($publicProduct)
+        ->create()
+        ->addMedia(UploadedFile::fake()->image('gallery-product.jpg', 800, 600))
+        ->toMediaCollection('images');
+    $draftMedia = ProductImage::factory()
+        ->for($draftProduct)
+        ->create()
+        ->addMedia(UploadedFile::fake()->image('draft-gallery-product.jpg', 800, 600))
+        ->toMediaCollection('images');
+    $publicGalleryItem = GalleryItem::factory()->create([
+        'title' => 'Published source image',
+        'source_type' => 'product',
+        'source_id' => $publicProduct->id,
+        'source_media_id' => $publicMedia->id,
+    ]);
+    GalleryItem::factory()->create([
+        'title' => 'Draft source image',
+        'source_type' => 'product',
+        'source_id' => $draftProduct->id,
+        'source_media_id' => $draftMedia->id,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/Home')
+            ->has('featuredProducts', 3)
+            ->where('featuredProducts.0.id', $featuredProducts->last()->id)
+            ->has('featuredLivestock', 3)
+            ->where('featuredLivestock.0.id', $featuredLivestock->last()->id)
+            ->has('latestNews', 2)
+            ->where('latestNews.0.id', $latestPost->id)
+            ->where('latestNews.0.title', 'Latest farm update')
+            ->has('galleryPreview', 1)
+            ->where('galleryPreview.0.id', $publicGalleryItem->id)
+            ->where('galleryPreview.0.source_name', 'Public gallery source')
+            ->has('faqs', 3)
+            ->has('testimonials', 3),
         );
 });
 

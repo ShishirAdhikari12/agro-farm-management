@@ -25,8 +25,6 @@ const exploreLinks: FooterLink[] = [
     { label: 'News', href: newsRoutes.index().url },
     { label: 'Products', href: productRoutes.index().url },
     { label: 'Livestock', href: livestockRoutes.index().url },
-    { label: 'Services' },
-    { label: 'Agro-tourism' },
 ];
 
 const helpfulLinks: FooterLink[] = [
