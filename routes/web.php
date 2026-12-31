@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\InboxController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicContactController;
 use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\PublicLivestockController;
+use App\Http\Controllers\PublicNewsController;
 use App\Http\Controllers\PublicProductController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SiteSettingController;
@@ -24,6 +26,10 @@ Route::get('/contact', [PublicSiteController::class, 'contact'])
     ->name('contact');
 Route::get('/faq', [PublicSiteController::class, 'faq'])
     ->name('faq');
+Route::get('/news', [PublicNewsController::class, 'index'])
+    ->name('news.index');
+Route::get('/news/{blogPost:slug}', [PublicNewsController::class, 'show'])
+    ->name('news.show');
 Route::post('/contact', [PublicContactController::class, 'store'])
     ->name('contact.store');
 Route::post('/products/{product:slug}/inquiries', [PublicInquiryController::class, 'storeProduct'])
@@ -55,6 +61,11 @@ Route::prefix('admin')
         Route::patch('inbox/{communication}/reply', [InboxController::class, 'markContacted'])
             ->name('inbox.reply');
 
+        Route::post('news/{blogPost}/content-images', [BlogPostController::class, 'storeContentImage'])
+            ->name('news.content-images.store');
+        Route::resource('news', BlogPostController::class)
+            ->parameters(['news' => 'blogPost'])
+            ->except(['show']);
         Route::resource('testimonials', TestimonialController::class)->except(['show']);
         Route::resource('faqs', FaqController::class)->except(['show']);
         Route::resource('categories', CategoryController::class)->except(['show']);

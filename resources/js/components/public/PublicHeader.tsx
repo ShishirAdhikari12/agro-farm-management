@@ -4,6 +4,7 @@ import { Button } from '../ui/button';
 import { about, contact, faq, home } from '@/routes';
 import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
+import newsRoutes from '@/routes/news';
 import { cn } from '@/lib/utils';
 import {
     Sheet,
@@ -38,6 +39,10 @@ const navItems = [
     {
         title: 'FAQ',
         href: faq(),
+    },
+    {
+        title: 'News',
+        href: newsRoutes.index(),
     },
     {
         title: 'Products',

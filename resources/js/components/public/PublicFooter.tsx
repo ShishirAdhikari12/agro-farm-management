@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { about, contact, faq, home } from '@/routes';
 import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
+import newsRoutes from '@/routes/news';
 import type { SiteSetting } from '@/types/site-settings';
 
 type FooterLink = {
@@ -19,6 +20,7 @@ type PageProps = {
 };
 
 const exploreLinks: FooterLink[] = [
+    { label: 'News', href: newsRoutes.index().url },
     { label: 'Products', href: productRoutes.index().url },
     { label: 'Livestock', href: livestockRoutes.index().url },
     { label: 'Services' },
@@ -66,6 +68,7 @@ export default function PublicFooter() {
         !url.startsWith(about().url) &&
         !url.startsWith(contact().url) &&
         !url.startsWith(faq().url) &&
+        !url.startsWith(newsRoutes.index().url) &&
         !url.startsWith(productRoutes.index().url) &&
         !url.startsWith(livestockRoutes.index().url)
     ) {
