@@ -11,46 +11,55 @@ const SettingsLayout = lazy(() => import('@/layouts/settings/layout'));
 
 // const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-void createInertiaApp({
-    title: (title, page) => {
-        const farmName =
-            (page.props.siteSettings as { farm_name: string }).farm_name;
+const appRoot = document.getElementById('app');
 
-        return title ? `${title} - ${farmName}` : farmName;
-    },
-    
-    layout: (name) => {
-        switch (true) {
+if (!appRoot) {
+    throw new Error('The Inertia app root element was not found.');
+}
 
-            case name.startsWith('auth/'):
-                return AuthLayout;
+if (appRoot.dataset.inertiaBootstrapped !== 'true') {
+    appRoot.dataset.inertiaBootstrapped = 'true';
 
-            case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
+    void createInertiaApp({
+        title: (title, page) => {
+            const farmName = (page.props.siteSettings as { farm_name: string })
+                .farm_name;
 
-            case name.startsWith('admin/'):
-                return AppLayout;
+            return title ? `${title} - ${farmName}` : farmName;
+        },
 
-            case name.startsWith('public/'):
-                return PublicLayout;
+        layout: (name) => {
+            switch (true) {
+                case name.startsWith('auth/'):
+                    return AuthLayout;
 
-            default:
-                return null;
-        }
-    },
-    strictMode: true,
-    withApp(app) {
-        return (
-            <TooltipProvider delayDuration={0}>
-                <Suspense fallback={null}>{app}</Suspense>
-                <Toaster />
-            </TooltipProvider>
-        );
-    },
-    progress: {
-        color: '#4B5563',
-    },
-});
+                case name.startsWith('settings/'):
+                    return [AppLayout, SettingsLayout];
 
-// This will set light / dark mode on load...
-initializeTheme();
+                case name.startsWith('admin/'):
+                    return AppLayout;
+
+                case name.startsWith('public/'):
+                    return PublicLayout;
+
+                default:
+                    return null;
+            }
+        },
+        strictMode: true,
+        withApp(app) {
+            return (
+                <TooltipProvider delayDuration={0}>
+                    <Suspense fallback={null}>{app}</Suspense>
+                    <Toaster />
+                </TooltipProvider>
+            );
+        },
+        progress: {
+            color: '#4B5563',
+        },
+    });
+
+    // This will set light / dark mode on load...
+    initializeTheme();
+}

@@ -1,6 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import Image from '../ui/Image';
 import { Button } from '../ui/button';
+import GlobalSearch from './GlobalSearch';
 import { about, contact, faq, home } from '@/routes';
 import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
@@ -62,6 +64,7 @@ const navItems = [
 
 const PublicHeader = () => {
     const { url } = usePage();
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const isActive = (href: string) =>
         href === '/' ? url === '/' : url.startsWith(href);
@@ -69,7 +72,7 @@ const PublicHeader = () => {
     const { siteSettings } = usePage<PageProps>().props;
 
     return (
-        <header className="flex h-fit w-full items-center justify-between border-b bg-sidebar px-2 py-2 text-sidebar-foreground sm:px-4 md:px-6 lg:px-12">
+        <header className="flex h-fit w-full items-center justify-between border-b bg-sidebar px-2 py-2 text-sidebar-foreground sm:px-4 md:px-6 lg:px-6 xl:px-12">
             <Link
                 href={home()}
                 className="flex min-w-0 items-center gap-2 sm:gap-3"
@@ -89,7 +92,7 @@ const PublicHeader = () => {
                         }
                     />
                 </div>
-                <span className="max-w-56 min-w-0 text-sm leading-tight font-semibold [overflow-wrap:anywhere] sm:max-w-64 sm:text-base">
+                <span className="max-w-56 min-w-0 text-sm leading-tight font-semibold [overflow-wrap:anywhere] sm:max-w-64 sm:text-base lg:max-w-40 lg:text-sm xl:max-w-64 xl:text-base">
                     {siteSettings.farm_name}
                 </span>
             </Link>
@@ -102,7 +105,7 @@ const PublicHeader = () => {
                             variant="link"
                             size="lg"
                             className={cn(
-                                'cursor-pointer px-2 font-semibold',
+                                'cursor-pointer px-1 text-xs font-semibold xl:px-2 xl:text-sm',
                                 isActive(items.href.url)
                                     ? 'scale-110 text-sidebar-primary underline underline-offset-4'
                                     : 'text-sidebar-foreground/80 hover:text-sidebar-foreground',
@@ -114,13 +117,15 @@ const PublicHeader = () => {
                 ))}
             </nav>
 
+            <GlobalSearch className="hidden w-36 shrink-0 lg:block xl:w-56" />
+
             {/* action button  */}
             <div className="hidden w-fit lg:block">
                 <Link href={visitBookingRoutes.create()}>
                     <Button
                         variant="default"
                         size="lg"
-                        className="cursor-pointer"
+                        className="cursor-pointer px-3 text-xs xl:px-6 xl:text-sm"
                     >
                         Book a visit
                     </Button>
@@ -128,7 +133,7 @@ const PublicHeader = () => {
             </div>
 
             {/* movile menu  */}
-            <Sheet>
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <SheetTrigger asChild className="lg:hidden">
                     <Button
                         variant="outline"
@@ -146,6 +151,11 @@ const PublicHeader = () => {
                             Navigation Menu
                         </SheetTitle>
                     </SheetHeader>
+
+                    <GlobalSearch
+                        className="px-4 pt-4"
+                        onSearch={() => setMobileMenuOpen(false)}
+                    />
 
                     <nav className="flex w-full flex-col divide-y pl-4">
                         {navItems.map((items) => (

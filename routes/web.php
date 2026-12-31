@@ -19,6 +19,7 @@ use App\Http\Controllers\PublicNewsController;
 use App\Http\Controllers\PublicProductController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\PublicVisitBookingController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SiteSettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,8 @@ Route::get('/about', [PublicSiteController::class, 'about'])
     ->name('about');
 Route::get('/contact', [PublicSiteController::class, 'contact'])
     ->name('contact');
+Route::get('/search', SearchController::class)
+    ->name('search.index');
 Route::get('/book-a-visit', [PublicVisitBookingController::class, 'create'])
     ->name('visit-bookings.create');
 Route::post('/book-a-visit', [PublicVisitBookingController::class, 'store'])
