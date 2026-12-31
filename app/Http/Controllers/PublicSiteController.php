@@ -78,17 +78,6 @@ class PublicSiteController extends Controller
 
     public function contact(): Response
     {
-        $siteSettings = SiteSetting::query()->first()
-            ?? new SiteSetting(['farm_name' => 'Sirjanshil']);
-
-        return Inertia::render('public/Contact', [
-            'siteSettings' => [
-                'farm_name' => $siteSettings->farm_name ?? 'Sirjanshil',
-                'phone' => $siteSettings->phone,
-                'email' => $siteSettings->email,
-                'website' => $siteSettings->website,
-                'address' => $siteSettings->address,
-            ],
-        ]);
+        return Inertia::render('public/Contact');
     }
 }

@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import Image from '../ui/Image';
 import { Button } from '../ui/button';
-import { about, home } from '@/routes';
+import { about, contact, home } from '@/routes';
 import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,10 @@ const navItems = [
     {
         title: 'About',
         href: about(),
+    },
+    {
+        title: 'Contact',
+        href: contact(),
     },
     {
         title: 'Products',

@@ -18,6 +18,8 @@ export type SiteSetting = {
     email: string | null;
     website: string | null;
     address: string | null;
+    business_hours: string | null;
+    map_embed_url: string | null;
 
     facebook: string | null;
     instagram: string | null;

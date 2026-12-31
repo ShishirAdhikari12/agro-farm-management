@@ -219,6 +219,8 @@ export default function Edit({ siteSettings }: Props) {
         email: siteSettings.email ?? '',
         website: siteSettings.website ?? '',
         address: siteSettings.address ?? '',
+        business_hours: siteSettings.business_hours ?? '',
+        map_embed_url: siteSettings.map_embed_url ?? '',
         facebook: siteSettings.facebook ?? '',
         instagram: siteSettings.instagram ?? '',
         youtube: siteSettings.youtube ?? '',
@@ -277,7 +279,7 @@ export default function Edit({ siteSettings }: Props) {
                     description="Manage your farm website settings."
                 />
 
-                <form onSubmit={submit} className="space-y-6">
+                <form onSubmit={submit} className="space-y-6 pb-24">
                     {/* General Information */}
                     <Card>
                         <CardHeader>
@@ -530,6 +532,71 @@ export default function Edit({ siteSettings }: Props) {
                                 />
                                 <InputError message={form.errors.address} />
                             </div>
+
+                            <div className="grid gap-2 md:col-span-2">
+                                <Label htmlFor="business_hours">
+                                    Business Hours
+                                </Label>
+                                <Textarea
+                                    id="business_hours"
+                                    name="business_hours"
+                                    placeholder={
+                                        'Monday–Friday: 9:00 AM–5:00 PM\nSaturday: 9:00 AM–1:00 PM'
+                                    }
+                                    value={form.data.business_hours}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'business_hours',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={form.errors.business_hours}
+                                />
+                                <p className="text-sm text-muted-foreground">
+                                    Use a new line for each day or schedule.
+                                </p>
+                            </div>
+
+                            <div className="grid gap-2 md:col-span-2">
+                                <Label htmlFor="map_embed_url">
+                                    Google Maps Embed URL
+                                </Label>
+                                <Input
+                                    id="map_embed_url"
+                                    name="map_embed_url"
+                                    type="url"
+                                    placeholder="https://www.google.com/maps/embed?pb=..."
+                                    value={form.data.map_embed_url}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'map_embed_url',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={form.errors.map_embed_url}
+                                />
+                                <p className="text-sm text-muted-foreground">
+                                    In Google Maps, choose Share → Embed a map
+                                    and paste the URL from the iframe's src
+                                    attribute.
+                                </p>
+                                {isGoogleMapsEmbedUrl(
+                                    form.data.map_embed_url,
+                                ) && (
+                                    <iframe
+                                        title="Google Maps location preview"
+                                        src={form.data.map_embed_url}
+                                        loading="lazy"
+                                        referrerPolicy="no-referrer-when-downgrade"
+                                        allowFullScreen
+                                        className="mt-2 aspect-[16/7] w-full rounded-lg border border-border"
+                                    />
+                                )}
+                            </div>
                         </CardContent>
                     </Card>
 
@@ -618,7 +685,7 @@ export default function Edit({ siteSettings }: Props) {
                         </CardContent>
                     </Card>
 
-                    <div className="flex justify-end">
+                    <div className="fixed right-5 bottom-5 z-50">
                         <Button type="submit" disabled={form.processing}>
                             {form.processing ? 'Saving...' : 'Save Changes'}
                         </Button>
@@ -627,6 +694,21 @@ export default function Edit({ siteSettings }: Props) {
             </div>
         </>
     );
+}
+
+function isGoogleMapsEmbedUrl(value: string): boolean {
+    try {
+        const url = new URL(value);
+
+        return (
+            url.protocol === 'https:' &&
+            (url.hostname === 'google.com' ||
+                url.hostname === 'www.google.com') &&
+            url.pathname === '/maps/embed'
+        );
+    } catch {
+        return false;
+    }
 }
 
 Edit.layout = {

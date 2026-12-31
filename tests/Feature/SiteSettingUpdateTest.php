@@ -25,6 +25,8 @@ test('site settings can be updated without creating duplicate records', function
             'email' => 'farm@example.com',
             'website' => 'https://example.com',
             'address' => 'Chitwan, Nepal',
+            'business_hours' => "Sunday-Friday: 9 AM-5 PM\nSaturday: Closed",
+            'map_embed_url' => 'https://www.google.com/maps/embed?pb=location',
             'facebook' => 'https://facebook.com/farm',
             'instagram' => 'https://instagram.com/farm',
             'youtube' => 'https://youtube.com/@farm',
@@ -43,6 +45,24 @@ test('site settings can be updated without creating duplicate records', function
     expect($settings->tagline)->toBe('Updated tagline');
     expect($settings->hero_title)->toBe('Fresh vegetables');
     expect($settings->email)->toBe('farm@example.com');
+    expect($settings->business_hours)->toBe("Sunday-Friday: 9 AM-5 PM\nSaturday: Closed");
+    expect($settings->map_embed_url)->toBe('https://www.google.com/maps/embed?pb=location');
+});
+
+test('site settings reject map URLs outside Google Maps embeds', function () {
+    $user = User::factory()->create();
+
+    $this
+        ->actingAs($user)
+        ->from(route('admin.siteSettingsRoutes.edit'))
+        ->put(route('admin.siteSettingsRoutes.update'), [
+            'farm_name' => 'Sirjanshil',
+            'map_embed_url' => 'https://example.com/iframe',
+        ])
+        ->assertRedirect(route('admin.siteSettingsRoutes.edit'))
+        ->assertSessionHasErrors(['map_embed_url']);
+
+    expect(SiteSetting::query()->exists())->toBeFalse();
 });
 
 test('image sources default to the public folder and can be switched to the database', function () {

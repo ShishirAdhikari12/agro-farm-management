@@ -10,6 +10,13 @@ test('public visitors can view the contact page with configured details', functi
         'email' => 'hello@example.com',
         'website' => 'https://example.com',
         'address' => 'Green Valley',
+        'business_hours' => "Monday-Friday: 9 AM-5 PM\nSaturday: 9 AM-1 PM",
+        'map_embed_url' => 'https://www.google.com/maps/embed?pb=location',
+        'facebook' => 'https://facebook.com/farm',
+        'instagram' => 'https://instagram.com/farm',
+        'youtube' => 'https://youtube.com/@farm',
+        'tiktok' => 'https://tiktok.com/@farm',
+        'whatsapp' => '+123456789',
     ]);
 
     $this->get(route('contact'))
@@ -20,6 +27,51 @@ test('public visitors can view the contact page with configured details', functi
             ->where('siteSettings.phone', '+123456789')
             ->where('siteSettings.email', 'hello@example.com')
             ->where('siteSettings.website', 'https://example.com')
-            ->where('siteSettings.address', 'Green Valley'),
+            ->where('siteSettings.address', 'Green Valley')
+            ->where('siteSettings.business_hours', "Monday-Friday: 9 AM-5 PM\nSaturday: 9 AM-1 PM")
+            ->where('siteSettings.map_embed_url', 'https://www.google.com/maps/embed?pb=location')
+            ->where('siteSettings.facebook', 'https://facebook.com/farm')
+            ->where('siteSettings.instagram', 'https://instagram.com/farm')
+            ->where('siteSettings.youtube', 'https://youtube.com/@farm')
+            ->where('siteSettings.tiktok', 'https://tiktok.com/@farm')
+            ->where('siteSettings.whatsapp', '+123456789'),
         );
+});
+
+test('visitors can submit a valid contact message', function () {
+    $this->from(route('contact'))
+        ->post(route('contact.store'), [
+            'name' => 'Avery Visitor',
+            'phone' => '+123456789',
+            'email' => 'avery@example.com',
+            'subject' => 'Farm visit',
+            'message' => 'What are your visiting hours?',
+        ])
+        ->assertRedirect(route('contact'))
+        ->assertSessionHas('toast', [
+            'type' => 'success',
+            'message' => 'Thank you for your message. We will be in touch soon.',
+        ]);
+
+    $this->assertDatabaseHas('contact_messages', [
+        'name' => 'Avery Visitor',
+        'phone' => '+123456789',
+        'email' => 'avery@example.com',
+        'subject' => 'Farm visit',
+        'message' => 'What are your visiting hours?',
+    ]);
+});
+
+test('invalid contact messages are not stored', function () {
+    $this->from(route('contact'))
+        ->post(route('contact.store'), [
+            'name' => 'Avery Visitor',
+            'email' => 'not-an-email',
+            'subject' => 'Farm visit',
+            'message' => 'What are your visiting hours?',
+        ])
+        ->assertRedirect(route('contact'))
+        ->assertSessionHasErrors(['email']);
+
+    $this->assertDatabaseCount('contact_messages', 0);
 });

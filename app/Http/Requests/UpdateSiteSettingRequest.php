@@ -105,6 +105,19 @@ class UpdateSiteSettingRequest extends FormRequest
                 'string',
             ],
 
+            'business_hours' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
+
+            'map_embed_url' => [
+                'nullable',
+                'url',
+                'regex:#^https://(?:www\\.)?google\\.com/maps/embed(?:\\?|$)#',
+                'max:2048',
+            ],
+
             'facebook' => [
                 'nullable',
                 'url',

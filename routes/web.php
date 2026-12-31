@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\LivestockCategoryController;
 use App\Http\Controllers\Admin\LivestockController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicLivestockController;
 use App\Http\Controllers\PublicProductController;
@@ -17,6 +18,8 @@ Route::get('/about', [PublicSiteController::class, 'about'])
     ->name('about');
 Route::get('/contact', [PublicSiteController::class, 'contact'])
     ->name('contact');
+Route::post('/contact', [ContactMessageController::class, 'store'])
+    ->name('contact.store');
 Route::get('/products', [PublicProductController::class, 'index'])
     ->name('products.index');
 Route::get('/products/{product:slug}', [PublicProductController::class, 'show'])

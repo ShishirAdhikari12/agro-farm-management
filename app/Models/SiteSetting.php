@@ -30,6 +30,8 @@ class SiteSetting extends Model implements HasMedia
         'email',
         'website',
         'address',
+        'business_hours',
+        'map_embed_url',
 
         'facebook',
         'instagram',
