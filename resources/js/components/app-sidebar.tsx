@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
     Beef,
-    BookOpen,
     CalendarDays,
     CircleHelp,
     FolderGit2,
@@ -59,26 +58,6 @@ const mainNavItems: NavItem[] = [
         icon: CalendarDays,
     },
     {
-        title: 'Testimonials',
-        href: testimonialRoutes.index(),
-        icon: Star,
-    },
-    {
-        title: 'FAQs',
-        href: faqRoutes.index(),
-        icon: CircleHelp,
-    },
-    {
-        title: 'News',
-        href: blogPostRoutes.index(),
-        icon: Newspaper,
-    },
-    {
-        title: 'Gallery',
-        href: galleryRoutes.index(),
-        icon: Images,
-    },
-    {
         title: 'Products',
         href: productRoutes.index(),
         icon: Package,
@@ -97,6 +76,26 @@ const mainNavItems: NavItem[] = [
         title: 'Livestock categories',
         href: livestockCategoryRoutes.index(),
         icon: Tags,
+    },
+    {
+        title: 'News',
+        href: blogPostRoutes.index(),
+        icon: Newspaper,
+    },
+    {
+        title: 'Gallery',
+        href: galleryRoutes.index(),
+        icon: Images,
+    },
+    {
+        title: 'Testimonials',
+        href: testimonialRoutes.index(),
+        icon: Star,
+    },
+    {
+        title: 'FAQs',
+        href: faqRoutes.index(),
+        icon: CircleHelp,
     },
     {
         title: 'Site Settings',

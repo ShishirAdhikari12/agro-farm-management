@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +34,53 @@ class AppServiceProvider extends ServiceProvider
             'livestock' => Livestock::class,
             'blog' => BlogPost::class,
         ]);
+
+        Inertia::handleExceptionsUsing(static function (ExceptionResponse $response): ?ExceptionResponse {
+            $status = $response->statusCode();
+            $request = $response->request;
+
+            if (! \in_array($status, [403, 404, 500], true)
+                || $request->expectsJson()
+                || $request->is('api/*')) {
+                return null;
+            }
+
+            $isAdminRequest = $request->user() !== null
+                && $request->is('admin', 'admin/*');
+            $farmName = config('app.name');
+
+            if (! \is_string($farmName) || trim($farmName) === '' || $farmName === 'Laravel') {
+                $farmName = 'Sirjanshil Agriculture & Livestock Farm';
+            }
+
+            $logoUrl = asset('logo.svg');
+            $homeUrl = route('home');
+
+            return $response->render('errors/Status', [
+                'status' => $status,
+                'farmName' => $farmName,
+                'logoUrl' => $logoUrl,
+                'homeHref' => $homeUrl,
+                'actionHref' => $isAdminRequest ? route('admin.dashboard') : $homeUrl,
+                'actionLabel' => $isAdminRequest ? 'Return to dashboard' : 'Return to homepage',
+                'siteSettings' => [
+                    'farm_name' => $farmName,
+                    'logo' => $logoUrl,
+                    'favicon' => asset('favicon.svg'),
+                    'phone' => null,
+                    'email' => null,
+                    'website' => null,
+                    'address' => null,
+                    'business_hours' => null,
+                    'map_embed_url' => null,
+                    'facebook' => null,
+                    'instagram' => null,
+                    'youtube' => null,
+                    'tiktok' => null,
+                    'whatsapp' => null,
+                ],
+            ]);
+        });
 
         $this->configureDefaults();
     }

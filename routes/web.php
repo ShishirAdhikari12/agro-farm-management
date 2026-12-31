@@ -141,3 +141,5 @@ Route::prefix('admin')
     });
 
 require __DIR__.'/settings.php';
+
+Route::fallback(static fn () => abort(404));
