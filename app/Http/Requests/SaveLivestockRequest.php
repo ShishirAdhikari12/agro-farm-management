@@ -54,6 +54,7 @@ class SaveLivestockRequest extends FormRequest
             'status' => ['required', Rule::in(['draft', 'published', 'archived'])],
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string', 'max:5000'],
+            'seo_keywords' => ['nullable', 'string', 'max:500'],
             'images' => ['sometimes', 'array', 'max:12'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'image_order' => ['sometimes', 'array'],

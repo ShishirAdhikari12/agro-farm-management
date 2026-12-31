@@ -6,18 +6,21 @@ use App\Models\Livestock;
 use App\Models\LivestockCategory;
 use App\Models\LivestockImage;
 use App\Services\GalleryImagePresenter;
+use App\Services\SeoMetadata;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PublicLivestockController extends Controller
 {
-    public function index(GalleryImagePresenter $imagePresenter): Response
-    {
+    public function index(
+        GalleryImagePresenter $imagePresenter,
+        SeoMetadata $seoMetadata,
+    ): Response {
         $search = request()->string('search')->trim()->toString();
         $categorySlug = request()->string('category')->toString();
 
-        $livestock = Livestock::query()
+        $livestockPage = Livestock::query()
             ->select([
                 'id',
                 'livestock_category_id',
@@ -51,26 +54,44 @@ class PublicLivestockController extends Controller
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->paginate(12)
-            ->withQueryString()
-            ->through(function (Livestock $animal) use ($imagePresenter): array {
-                $media = $animal->images->first()?->getFirstMedia('images');
-                $image = $media !== null ? $imagePresenter->present($media) : null;
+            ->withQueryString();
 
-                return [
-                    'id' => $animal->id,
-                    'name' => $animal->name,
-                    'slug' => $animal->slug,
-                    'breed' => $animal->breed,
-                    'gender' => $animal->gender,
-                    'age' => $animal->age,
-                    'health_status' => $animal->health_status,
-                    'category' => $animal->category?->name,
-                    'image' => $image['image_url'] ?? null,
-                    'image_srcset' => $image['srcset'] ?? null,
-                ];
-            });
+        $seoImage = null;
+
+        foreach ($livestockPage->getCollection() as $animal) {
+            $media = $animal->images->first()?->getFirstMedia('images');
+
+            if ($media !== null) {
+                $seoImage = $media->getUrl('large');
+                break;
+            }
+        }
+
+        $livestock = $livestockPage->through(function (Livestock $animal) use ($imagePresenter): array {
+            $media = $animal->images->first()?->getFirstMedia('images');
+            $image = $media !== null ? $imagePresenter->present($media) : null;
+
+            return [
+                'id' => $animal->id,
+                'name' => $animal->name,
+                'slug' => $animal->slug,
+                'breed' => $animal->breed,
+                'gender' => $animal->gender,
+                'age' => $animal->age,
+                'health_status' => $animal->health_status,
+                'category' => $animal->category?->name,
+                'image' => $image['image_url'] ?? null,
+                'image_srcset' => $image['srcset'] ?? null,
+            ];
+        });
 
         return Inertia::render('public/livestock/Index', [
+            'seo' => $seoMetadata->build(
+                title: 'Livestock',
+                descriptionSources: ['Explore livestock raised and cared for at our farm.'],
+                imageUrl: $seoImage,
+                canonicalUrl: route('livestock.index'),
+            ),
             'livestock' => $livestock,
             'categories' => LivestockCategory::query()
                 ->whereHas('livestock', fn ($query) => $query->where('status', 'published'))
@@ -84,8 +105,11 @@ class PublicLivestockController extends Controller
         ]);
     }
 
-    public function show(Livestock $livestock, GalleryImagePresenter $imagePresenter): Response
-    {
+    public function show(
+        Livestock $livestock,
+        GalleryImagePresenter $imagePresenter,
+        SeoMetadata $seoMetadata,
+    ): Response {
         abort_unless($livestock->status === 'published', 404);
 
         $livestock->load([
@@ -144,7 +168,21 @@ class PublicLivestockController extends Controller
                 ];
             });
 
+        $seo = $seoMetadata->build(
+            title: $livestock->name,
+            customTitle: $livestock->seo_title,
+            customDescription: $livestock->seo_description,
+            descriptionSources: [$livestock->description],
+            keywords: $livestock->seo_keywords,
+            imageUrl: $livestock->images
+                ->first(fn (LivestockImage $image): bool => $image->getFirstMedia('images') !== null)
+                ?->getFirstMedia('images')
+                ?->getUrl('large'),
+            canonicalUrl: route('livestock.show', ['livestock' => $livestock->slug]),
+        );
+
         return Inertia::render('public/livestock/Show', [
+            'seo' => $seo,
             'livestock' => [
                 ...$livestock->only([
                     'id',
@@ -157,6 +195,7 @@ class PublicLivestockController extends Controller
                     'description',
                     'seo_title',
                     'seo_description',
+                    'seo_keywords',
                 ]),
                 'inquiry_url' => route('livestock.inquiries.store', [
                     'livestock' => $livestock->slug,

@@ -146,6 +146,7 @@ class ProductController extends Controller
                     'status',
                     'seo_title',
                     'seo_description',
+                    'seo_keywords',
                 ]),
                 'images' => $product->images->map(fn (ProductImage $image): array => [
                     'id' => $image->id,

@@ -1,4 +1,3 @@
-import { Head } from '@inertiajs/react';
 import NewsCard, { type NewsCardData } from '@/components/public/NewsCard';
 import PaginationLinks from '@/components/catalog/PaginationLinks';
 import type { Paginated } from '@/components/catalog/types';
@@ -12,7 +11,6 @@ type Props = {
 export default function Index({ pinnedPosts, posts }: Props) {
     return (
         <>
-            <Head title="Latest News" />
             <main className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
                 <Heading
                     title="Latest News"

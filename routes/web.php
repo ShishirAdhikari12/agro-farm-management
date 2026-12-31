@@ -20,8 +20,14 @@ use App\Http\Controllers\PublicProductController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\PublicVisitBookingController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SiteSettingController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])
+    ->name('seo.sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])
+    ->name('seo.robots');
 
 Route::get('/', [PublicSiteController::class, 'home'])
     ->name('home');

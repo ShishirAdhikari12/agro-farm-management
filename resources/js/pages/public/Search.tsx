@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ImageIcon } from 'lucide-react';
 import PaginationLinks from '@/components/catalog/PaginationLinks';
 import type { Paginated } from '@/components/catalog/types';
@@ -108,7 +108,6 @@ export default function SearchPage({
 
     return (
         <>
-            <Head title={hasQuery ? `Search: ${q}` : 'Search'} />
             <main className="bg-background px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
                 <div className="mx-auto max-w-5xl">
                     <header className="mb-8">

@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
+use App\Services\SeoMetadata;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PublicNewsController extends Controller
 {
-    public function index(): Response
+    public function index(SeoMetadata $seoMetadata): Response
     {
         $pinnedPosts = BlogPost::query()
             ->published()
@@ -20,11 +21,9 @@ class PublicNewsController extends Controller
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->limit(3)
-            ->get(['id', 'title', 'slug', 'excerpt', 'published_at', 'is_pinned'])
-            ->map(fn (BlogPost $blogPost): array => $this->cardData($blogPost))
-            ->all();
+            ->get(['id', 'title', 'slug', 'excerpt', 'published_at', 'is_pinned']);
 
-        $posts = BlogPost::query()
+        $postPage = BlogPost::query()
             ->published()
             ->where('is_pinned', false)
             ->with(['media' => fn (MorphMany $query) => $query
@@ -32,20 +31,35 @@ class PublicNewsController extends Controller
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->paginate(12, ['id', 'title', 'slug', 'excerpt', 'published_at', 'is_pinned'])
-            ->withQueryString()
-            ->through(fn (BlogPost $blogPost): array => $this->cardData($blogPost));
+            ->withQueryString();
+
+        $firstPostWithImage = $pinnedPosts
+            ->concat($postPage->getCollection())
+            ->first(fn (BlogPost $blogPost): bool => $blogPost->getFirstMedia('featured_image') !== null);
+        $seo = $seoMetadata->build(
+            title: 'Latest News',
+            descriptionSources: ['Read farm updates, announcements, and stories from our team.'],
+            imageUrl: $firstPostWithImage?->featuredImageUrl('large'),
+            canonicalUrl: route('news.index'),
+        );
+
+        $pinnedPosts = $pinnedPosts
+            ->map(fn (BlogPost $blogPost): array => $this->cardData($blogPost))
+            ->all();
+        $posts = $postPage->through(fn (BlogPost $blogPost): array => $this->cardData($blogPost));
 
         return Inertia::render('public/news/Index', [
+            'seo' => $seo,
             'pinnedPosts' => $pinnedPosts,
             'posts' => $posts,
         ]);
     }
 
-    public function show(BlogPost $blogPost): Response
+    public function show(BlogPost $blogPost, SeoMetadata $seoMetadata): Response
     {
         abort_unless($blogPost->status === BlogPost::STATUS_PUBLISHED, 404);
         $blogPost->load(['media' => fn (MorphMany $query) => $query
-            ->where('collection_name', 'featured_image')]);
+            ->whereIn('collection_name', ['featured_image', 'content_images'])]);
 
         $latestNews = BlogPost::query()
             ->published()
@@ -59,7 +73,29 @@ class PublicNewsController extends Controller
             ->map(fn (BlogPost $latestPost): array => $this->cardData($latestPost))
             ->all();
 
+        $canonicalUrl = route('news.show', ['blogPost' => $blogPost->slug]);
+        $seo = $seoMetadata->build(
+            title: $blogPost->title,
+            customTitle: $blogPost->seo_title,
+            customDescription: $blogPost->seo_description,
+            descriptionSources: [$blogPost->excerpt, $blogPost->renderedContent()],
+            keywords: $blogPost->seo_keywords,
+            imageUrl: $blogPost->featuredImageUrl('large')
+                ?? $blogPost->getMedia('content_images')->first()?->getUrl('large'),
+            canonicalUrl: $canonicalUrl,
+            ogType: 'article',
+        );
+        $seo['structured_data'][] = $seoMetadata->articleSchema(
+            $blogPost->title,
+            $seo['description'],
+            $seo['image_url'],
+            $canonicalUrl,
+            $blogPost->published_at?->toAtomString(),
+            $blogPost->author_name,
+        );
+
         return Inertia::render('public/news/Show', [
+            'seo' => $seo,
             'post' => [
                 ...$this->cardData($blogPost),
                 'featured_image_url' => $blogPost->featuredImageUrl('large'),

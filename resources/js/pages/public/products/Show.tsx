@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ChevronRight, PackageCheck } from 'lucide-react';
 import { useState } from 'react';
 import InquiryForm from '@/components/public/InquiryForm';
@@ -39,7 +39,6 @@ export default function Show({ product, recommendations }: Props) {
 
     return (
         <>
-            <Head title={product.name} />
             <div className="bg-background px-4 py-6 sm:px-8 md:py-8 lg:px-12 lg:py-10">
                 <div className="mx-auto max-w-7xl">
                     <nav

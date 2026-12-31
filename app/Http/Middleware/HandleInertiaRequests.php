@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\SiteSetting;
+use App\Services\SeoMetadata;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -45,6 +46,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'siteSettings' => [
                 'farm_name' => $siteSettings->getAttribute('farm_name') ?? 'Sirjanshil',
+                'tagline' => $siteSettings->getAttribute('tagline'),
                 'logo' => $siteSettings->logoUrl(),
                 'favicon' => $siteSettings->faviconUrl(),
                 'phone' => $siteSettings->getAttribute('phone'),
@@ -59,6 +61,7 @@ class HandleInertiaRequests extends Middleware
                 'tiktok' => $siteSettings->getAttribute('tiktok'),
                 'whatsapp' => $siteSettings->getAttribute('whatsapp'),
             ],
+            'seo' => app(SeoMetadata::class)->forRequest($request, $siteSettings),
             'auth' => [
                 'user' => $request->user(),
             ],

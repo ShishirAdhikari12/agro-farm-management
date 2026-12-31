@@ -45,6 +45,9 @@ class SaveBlogPostRequest extends FormRequest
             'external_links' => ['nullable', 'array', 'max:10'],
             'external_links.*.label' => ['nullable', 'string', 'max:100'],
             'external_links.*.url' => ['required', 'url:http,https', 'max:2048'],
+            'seo_title' => ['nullable', 'string', 'max:255'],
+            'seo_description' => ['nullable', 'string', 'max:5000'],
+            'seo_keywords' => ['nullable', 'string', 'max:500'],
             'featured_image' => [
                 $blogPost instanceof BlogPost ? 'nullable' : 'required',
                 'image',

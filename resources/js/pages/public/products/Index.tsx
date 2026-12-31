@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import ProductCard from '@/components/catalog/ProductCard';
@@ -44,7 +44,6 @@ export default function Index({ products, categories, filters }: Props) {
 
     return (
         <>
-            <Head title="Products" />
             <div className="bg-background px-4 py-6 sm:px-8 md:py-8 lg:px-12 lg:py-10">
                 <div className="mx-auto max-w-7xl">
                     <nav

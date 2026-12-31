@@ -6,18 +6,21 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\GalleryImagePresenter;
+use App\Services\SeoMetadata;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PublicProductController extends Controller
 {
-    public function index(GalleryImagePresenter $imagePresenter): Response
-    {
+    public function index(
+        GalleryImagePresenter $imagePresenter,
+        SeoMetadata $seoMetadata,
+    ): Response {
         $search = request()->string('search')->trim()->toString();
         $categorySlug = request()->string('category')->toString();
 
-        $products = Product::query()
+        $productPage = Product::query()
             ->select([
                 'id',
                 'category_id',
@@ -50,26 +53,44 @@ class PublicProductController extends Controller
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->paginate(12)
-            ->withQueryString()
-            ->through(function (Product $product) use ($imagePresenter): array {
-                $media = $product->images->first()?->getFirstMedia('images');
-                $image = $media !== null ? $imagePresenter->present($media) : null;
+            ->withQueryString();
 
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'slug' => $product->slug,
-                    'short_description' => $product->short_description,
-                    'price' => $product->price,
-                    'currency' => $product->currency,
-                    'availability_status' => $product->availability_status,
-                    'category' => $product->category?->name,
-                    'image' => $image['image_url'] ?? null,
-                    'image_srcset' => $image['srcset'] ?? null,
-                ];
-            });
+        $seoImage = null;
+
+        foreach ($productPage->getCollection() as $product) {
+            $media = $product->images->first()?->getFirstMedia('images');
+
+            if ($media !== null) {
+                $seoImage = $media->getUrl('large');
+                break;
+            }
+        }
+
+        $products = $productPage->through(function (Product $product) use ($imagePresenter): array {
+            $media = $product->images->first()?->getFirstMedia('images');
+            $image = $media !== null ? $imagePresenter->present($media) : null;
+
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'short_description' => $product->short_description,
+                'price' => $product->price,
+                'currency' => $product->currency,
+                'availability_status' => $product->availability_status,
+                'category' => $product->category?->name,
+                'image' => $image['image_url'] ?? null,
+                'image_srcset' => $image['srcset'] ?? null,
+            ];
+        });
 
         return Inertia::render('public/products/Index', [
+            'seo' => $seoMetadata->build(
+                title: 'Products',
+                descriptionSources: ['Explore fresh agricultural products available from our farm.'],
+                imageUrl: $seoImage,
+                canonicalUrl: route('products.index'),
+            ),
             'products' => $products,
             'categories' => Category::query()
                 ->whereHas('products', fn ($query) => $query->where('status', 'published'))
@@ -83,8 +104,11 @@ class PublicProductController extends Controller
         ]);
     }
 
-    public function show(Product $product, GalleryImagePresenter $imagePresenter): Response
-    {
+    public function show(
+        Product $product,
+        GalleryImagePresenter $imagePresenter,
+        SeoMetadata $seoMetadata,
+    ): Response {
         abort_unless($product->status === 'published', 404);
 
         $product->load([
@@ -141,7 +165,28 @@ class PublicProductController extends Controller
                 ];
             });
 
+        $seo = $seoMetadata->build(
+            title: $product->name,
+            customTitle: $product->seo_title,
+            customDescription: $product->seo_description,
+            descriptionSources: [$product->short_description, $product->description],
+            keywords: $product->seo_keywords,
+            imageUrl: $product->images
+                ->first(fn (ProductImage $image): bool => $image->getFirstMedia('images') !== null)
+                ?->getFirstMedia('images')
+                ?->getUrl('large'),
+            canonicalUrl: route('products.show', ['product' => $product->slug]),
+        );
+        $seo['og_type'] = 'product';
+        $seo['structured_data'][] = $seoMetadata->productSchema(
+            $product->name,
+            $seo['description'],
+            $seo['image_url'],
+            $seo['canonical_url'],
+        );
+
         return Inertia::render('public/products/Show', [
+            'seo' => $seo,
             'product' => [
                 ...$product->only([
                     'id',

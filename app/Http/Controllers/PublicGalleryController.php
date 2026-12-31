@@ -7,6 +7,7 @@ use App\Models\GalleryItem;
 use App\Models\Livestock;
 use App\Models\Product;
 use App\Services\GalleryImagePresenter;
+use App\Services\SeoMetadata;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
@@ -15,8 +16,10 @@ use Inertia\Response;
 
 class PublicGalleryController extends Controller
 {
-    public function index(GalleryImagePresenter $presenter): Response
-    {
+    public function index(
+        GalleryImagePresenter $presenter,
+        SeoMetadata $seoMetadata,
+    ): Response {
         $items = GalleryItem::query()
             ->publiclyAvailable()
             ->with([
@@ -37,6 +40,16 @@ class PublicGalleryController extends Controller
             ->paginate(24)
             ->withQueryString();
 
+        $seoImage = null;
+
+        foreach ($items->getCollection() as $item) {
+            $seoImage = $presenter->presentItem($item)['large_url'];
+
+            if ($seoImage !== null) {
+                break;
+            }
+        }
+
         $relatedBySource = $this->relatedItems($items->getCollection());
 
         $items->through(function (GalleryItem $item) use ($presenter, $relatedBySource): array {
@@ -55,6 +68,12 @@ class PublicGalleryController extends Controller
         });
 
         return Inertia::render('public/Gallery', [
+            'seo' => $seoMetadata->build(
+                title: 'Gallery',
+                descriptionSources: ['View photos of our farm, products, livestock, and activities.'],
+                imageUrl: $seoImage,
+                canonicalUrl: route('gallery.index'),
+            ),
             'items' => $items,
         ]);
     }

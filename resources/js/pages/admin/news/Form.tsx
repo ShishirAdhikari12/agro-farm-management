@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import MarkdownEditor from '@/components/admin/MarkdownEditor';
+import SeoFields from '@/components/admin/SeoFields';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -40,6 +41,9 @@ type BlogPostFormData = {
     is_pinned: boolean;
     author_name: string | null;
     external_links: ExternalLink[] | null;
+    seo_title: string | null;
+    seo_description: string | null;
+    seo_keywords: string | null;
     featured_image_url: string | null;
 };
 
@@ -68,6 +72,9 @@ export default function Form({ post }: Props) {
         is_pinned: post?.is_pinned ?? false,
         author_name: post?.author_name ?? '',
         external_links: post?.external_links ?? [],
+        seo_title: post?.seo_title ?? '',
+        seo_description: post?.seo_description ?? '',
+        seo_keywords: post?.seo_keywords ?? '',
         featured_image: null as File | null,
     });
 
@@ -231,6 +238,18 @@ export default function Form({ post }: Props) {
                                 </div>
                             </CardContent>
                         </Card>
+
+                        <SeoFields
+                            values={{
+                                seo_title: form.data.seo_title,
+                                seo_description: form.data.seo_description,
+                                seo_keywords: form.data.seo_keywords,
+                            }}
+                            errors={form.errors}
+                            onChange={(field, value) =>
+                                form.setData(field, value)
+                            }
+                        />
 
                         <Card className="border-border bg-popover shadow-none">
                             <CardHeader>

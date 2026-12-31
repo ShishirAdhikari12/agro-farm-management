@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, CalendarDays } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
@@ -58,7 +58,6 @@ export default function VisitBooking({ purposes }: Props) {
 
     return (
         <>
-            <Head title="Book a farm visit" />
             <main className="bg-background px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
                 <div className="mx-auto max-w-4xl">
                     <nav

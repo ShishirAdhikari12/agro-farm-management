@@ -1,4 +1,3 @@
-import { Head } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Pin } from 'lucide-react';
 import { useState } from 'react';
 import PaginationLinks from '@/components/catalog/PaginationLinks';
@@ -84,7 +83,6 @@ export default function Gallery({ items }: Props) {
 
     return (
         <>
-            <Head title="Gallery" />
             <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
                 <Heading
                     title="Farm Gallery"

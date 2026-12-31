@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import NewsCard, { type NewsCardData } from '@/components/public/NewsCard';
 import Heading from '@/components/heading';
@@ -24,7 +24,6 @@ type Props = {
 export default function Show({ post, latestNews }: Props) {
     return (
         <>
-            <Head title={post.title} />
             <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:px-6 sm:py-12">
                 <article className="space-y-8">
                     <div className="space-y-4">

@@ -1,4 +1,3 @@
-import { Head } from '@inertiajs/react';
 import type { CatalogLivestock } from '@/components/catalog/livestock-types';
 import type { CatalogProduct } from '@/components/catalog/types';
 import type { FaqItem } from '@/components/public/FaqList';
@@ -41,8 +40,6 @@ export default function Home({
 }: Props) {
     return (
         <>
-            <Head title="Home" />
-
             <div className="mx-auto w-full max-w-7xl bg-background px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
                 <Hero siteSettings={siteSettings} />
                 <AboutPreview siteSettings={siteSettings} />

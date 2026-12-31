@@ -24,8 +24,17 @@ if (appRoot.dataset.inertiaBootstrapped !== 'true') {
         title: (title, page) => {
             const farmName = (page.props.siteSettings as { farm_name: string })
                 .farm_name;
+            const seoSuffix = ` | ${farmName}`;
 
-            return title ? `${title} - ${farmName}` : farmName;
+            if (!title || title === farmName) {
+                return farmName;
+            }
+
+            if (title?.endsWith(seoSuffix)) {
+                return title;
+            }
+
+            return `${title} - ${farmName}`;
         },
 
         layout: (name) => {

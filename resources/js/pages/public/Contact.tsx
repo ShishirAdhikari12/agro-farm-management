@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import {
     Facebook,
     Globe,
@@ -102,8 +102,6 @@ export default function Contact({ siteSettings }: Props) {
 
     return (
         <>
-            <Head title="Contact us" />
-
             <main className="bg-background px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
                 <div className="mx-auto max-w-7xl">
                     <nav

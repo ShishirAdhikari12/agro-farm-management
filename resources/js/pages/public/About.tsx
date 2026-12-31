@@ -1,6 +1,5 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
-import SiteFavicon from '@/components/site-favicon';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import Image from '@/components/ui/Image';
@@ -55,9 +54,6 @@ export default function About() {
 
     return (
         <>
-            <SiteFavicon />
-            <Head title="About" />
-
             <main className="bg-background px-4 py-6 sm:px-8 md:py-8 lg:px-12 lg:py-10">
                 <div className="mx-auto max-w-7xl">
                     <nav

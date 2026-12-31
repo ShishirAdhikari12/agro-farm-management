@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import LivestockCard from '@/components/catalog/LivestockCard';
@@ -45,7 +45,6 @@ export default function Index({ livestock, categories, filters }: Props) {
 
     return (
         <>
-            <Head title="Livestock" />
             <div className="bg-background px-4 py-6 sm:px-8 md:py-8 lg:px-12 lg:py-10">
                 <div className="mx-auto max-w-7xl">
                     <nav

@@ -36,6 +36,7 @@ class Livestock extends Model
         'status',
         'seo_title',
         'seo_description',
+        'seo_keywords',
         'published_at',
     ];
 

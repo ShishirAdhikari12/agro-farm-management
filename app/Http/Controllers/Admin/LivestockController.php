@@ -153,6 +153,7 @@ class LivestockController extends Controller
                     'status',
                     'seo_title',
                     'seo_description',
+                    'seo_keywords',
                 ]),
                 'images' => $livestock->images->map(fn (LivestockImage $image): array => [
                     'id' => $image->id,

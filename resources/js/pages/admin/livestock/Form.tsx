@@ -3,6 +3,7 @@ import { Beef, ImagePlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import SeoFields from '@/components/admin/SeoFields';
 import SortableImageGallery, {
     type SortableImageItem,
 } from '@/components/SortableImageGallery';
@@ -50,6 +51,7 @@ type LivestockFormData = {
     status: string;
     seo_title: string | null;
     seo_description: string | null;
+    seo_keywords: string | null;
     images: ExistingImage[];
 };
 
@@ -76,6 +78,7 @@ export default function Form({ livestock, categories }: Props) {
         status: livestock?.status ?? 'draft',
         seo_title: livestock?.seo_title ?? '',
         seo_description: livestock?.seo_description ?? '',
+        seo_keywords: livestock?.seo_keywords ?? '',
         images: [] as File[],
         image_order: (livestock?.images ?? []).map(
             (image) => `existing:${image.id}`,
@@ -473,51 +476,17 @@ export default function Form({ livestock, categories }: Props) {
                             </CardContent>
                         </Card>
 
-                        <Card className="border-border bg-popover shadow-none">
-                            <CardHeader>
-                                <CardTitle>Search engine preview</CardTitle>
-                                <CardDescription>
-                                    Optional title and description for search
-                                    results.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="grid gap-5">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="seo_title">SEO title</Label>
-                                    <Input
-                                        id="seo_title"
-                                        value={form.data.seo_title}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'seo_title',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError
-                                        message={form.errors.seo_title}
-                                    />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="seo_description">
-                                        SEO description
-                                    </Label>
-                                    <Textarea
-                                        id="seo_description"
-                                        value={form.data.seo_description}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'seo_description',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <InputError
-                                        message={form.errors.seo_description}
-                                    />
-                                </div>
-                            </CardContent>
-                        </Card>
+                        <SeoFields
+                            values={{
+                                seo_title: form.data.seo_title,
+                                seo_description: form.data.seo_description,
+                                seo_keywords: form.data.seo_keywords,
+                            }}
+                            errors={form.errors}
+                            onChange={(field, value) =>
+                                form.setData(field, value)
+                            }
+                        />
                     </div>
 
                     <Card className="border-border bg-popover shadow-none">

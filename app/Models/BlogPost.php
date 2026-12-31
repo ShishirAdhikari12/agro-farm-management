@@ -32,6 +32,9 @@ class BlogPost extends Model implements HasMedia
         'pinned_at',
         'author_name',
         'external_links',
+        'seo_title',
+        'seo_description',
+        'seo_keywords',
     ];
 
     protected function casts(): array
