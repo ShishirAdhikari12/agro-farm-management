@@ -5,6 +5,7 @@ import {
     CircleHelp,
     FolderGit2,
     Inbox,
+    Images,
     LayoutGrid,
     Newspaper,
     Package,
@@ -37,6 +38,7 @@ import inboxRoutes from '@/routes/admin/inbox';
 import faqRoutes from '@/routes/admin/faqs';
 import testimonialRoutes from '@/routes/admin/testimonials';
 import blogPostRoutes from '@/routes/admin/news';
+import galleryRoutes from '@/routes/admin/gallery';
 
 const mainNavItems: NavItem[] = [
     {
@@ -63,6 +65,11 @@ const mainNavItems: NavItem[] = [
         title: 'News',
         href: blogPostRoutes.index(),
         icon: Newspaper,
+    },
+    {
+        title: 'Gallery',
+        href: galleryRoutes.index(),
+        icon: Images,
     },
     {
         title: 'Products',

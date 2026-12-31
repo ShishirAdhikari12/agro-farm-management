@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\LivestockCategoryController;
 use App\Http\Controllers\Admin\LivestockController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicContactController;
+use App\Http\Controllers\PublicGalleryController;
 use App\Http\Controllers\PublicInquiryController;
 use App\Http\Controllers\PublicLivestockController;
 use App\Http\Controllers\PublicNewsController;
@@ -26,6 +28,8 @@ Route::get('/contact', [PublicSiteController::class, 'contact'])
     ->name('contact');
 Route::get('/faq', [PublicSiteController::class, 'faq'])
     ->name('faq');
+Route::get('/gallery', [PublicGalleryController::class, 'index'])
+    ->name('gallery.index');
 Route::get('/news', [PublicNewsController::class, 'index'])
     ->name('news.index');
 Route::get('/news/{blogPost:slug}', [PublicNewsController::class, 'show'])
@@ -66,6 +70,22 @@ Route::prefix('admin')
         Route::resource('news', BlogPostController::class)
             ->parameters(['news' => 'blogPost'])
             ->except(['show']);
+        Route::get('gallery', [GalleryController::class, 'index'])
+            ->name('gallery.index');
+        Route::get('gallery/sources', [GalleryController::class, 'sources'])
+            ->name('gallery.sources.index');
+        Route::post('gallery/sources', [GalleryController::class, 'storeSources'])
+            ->name('gallery.sources.store');
+        Route::get('gallery/uploads/create', [GalleryController::class, 'createUpload'])
+            ->name('gallery.uploads.create');
+        Route::post('gallery/uploads', [GalleryController::class, 'storeUpload'])
+            ->name('gallery.uploads.store');
+        Route::get('gallery/{galleryItem}/edit', [GalleryController::class, 'edit'])
+            ->name('gallery.edit');
+        Route::put('gallery/{galleryItem}', [GalleryController::class, 'update'])
+            ->name('gallery.update');
+        Route::delete('gallery/{galleryItem}', [GalleryController::class, 'destroy'])
+            ->name('gallery.destroy');
         Route::resource('testimonials', TestimonialController::class)->except(['show']);
         Route::resource('faqs', FaqController::class)->except(['show']);
         Route::resource('categories', CategoryController::class)->except(['show']);

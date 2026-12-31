@@ -5,6 +5,7 @@ import { about, contact, faq, home } from '@/routes';
 import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
 import newsRoutes from '@/routes/news';
+import galleryRoutes from '@/routes/gallery';
 import { cn } from '@/lib/utils';
 import {
     Sheet,
@@ -43,6 +44,10 @@ const navItems = [
     {
         title: 'News',
         href: newsRoutes.index(),
+    },
+    {
+        title: 'Gallery',
+        href: galleryRoutes.index(),
     },
     {
         title: 'Products',

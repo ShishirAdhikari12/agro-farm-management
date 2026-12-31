@@ -208,7 +208,9 @@ test('livestock images are stored as optimized medium and thumbnail webp files',
         expect($media)->not->toBeNull();
         expect($media->mime_type)->toBe('image/webp');
         expect($media->file_name)->toBe('medium.webp');
-        expect($media->hasGeneratedConversion('thumbnail'))->toBeTrue();
+        foreach (['small', 'medium', 'large', 'thumbnail'] as $conversion) {
+            expect($media->hasGeneratedConversion($conversion))->toBeTrue();
+        }
         expect(pathinfo($image->image_path, PATHINFO_EXTENSION))->toBe('webp');
         expect(filesize($media->getPath()))->toBeLessThan($uploads[$index]->getSize());
         expect(getimagesize($media->getPath()))->toMatchArray([0 => 1600, 1 => 1200]);
@@ -216,7 +218,7 @@ test('livestock images are stored as optimized medium and thumbnail webp files',
     }
 
     $storedFiles = Storage::disk('public')->allFiles();
-    expect($storedFiles)->toHaveCount(4);
+    expect($storedFiles)->toHaveCount(10);
     expect(implode(' ', $storedFiles))->not->toContain('farm-livestock-first');
     expect(implode(' ', $storedFiles))->not->toContain('farm-livestock-second');
 

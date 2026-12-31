@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\BlogPost;
 use App\Models\Livestock;
 use App\Models\Product;
 use Carbon\CarbonImmutable;
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             'product' => Product::class,
             'livestock' => Livestock::class,
+            'blog' => BlogPost::class,
         ]);
 
         $this->configureDefaults();
