@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Communication;
+use App\Models\VisitBooking;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -58,6 +59,9 @@ class DashboardController extends Controller
                 'contacted_messages' => (int) ($summary?->contacted_messages ?? 0),
                 'closed_messages' => (int) ($summary?->closed_messages ?? 0),
                 'total_messages' => (int) ($summary?->total_messages ?? 0),
+                'pending_visit_bookings' => VisitBooking::query()
+                    ->where('status', VisitBooking::STATUS_PENDING)
+                    ->count(),
             ],
             'latestMessages' => $latestMessages,
         ]);

@@ -4,6 +4,7 @@ import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
 import newsRoutes from '@/routes/news';
 import galleryRoutes from '@/routes/gallery';
+import visitBookingRoutes from '@/routes/visit-bookings';
 import type { SiteSetting } from '@/types/site-settings';
 
 type FooterLink = {
@@ -31,6 +32,7 @@ const exploreLinks: FooterLink[] = [
 const helpfulLinks: FooterLink[] = [
     { label: 'About', href: about().url },
     { label: 'Contact', href: contact().url },
+    { label: 'Book a visit', href: visitBookingRoutes.create().url },
     { label: 'Gallery', href: galleryRoutes.index().url },
     { label: 'FAQ', href: faq().url },
     { label: 'Privacy policy' },
@@ -71,6 +73,7 @@ export default function PublicFooter() {
         !url.startsWith(faq().url) &&
         !url.startsWith(newsRoutes.index().url) &&
         !url.startsWith(galleryRoutes.index().url) &&
+        !url.startsWith(visitBookingRoutes.create().url) &&
         !url.startsWith(productRoutes.index().url) &&
         !url.startsWith(livestockRoutes.index().url)
     ) {

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\LivestockCategoryController;
 use App\Http\Controllers\Admin\LivestockController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\TestimonialController;
+use App\Http\Controllers\Admin\VisitBookingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicContactController;
 use App\Http\Controllers\PublicGalleryController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\PublicLivestockController;
 use App\Http\Controllers\PublicNewsController;
 use App\Http\Controllers\PublicProductController;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\PublicVisitBookingController;
 use App\Http\Controllers\SiteSettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +28,10 @@ Route::get('/about', [PublicSiteController::class, 'about'])
     ->name('about');
 Route::get('/contact', [PublicSiteController::class, 'contact'])
     ->name('contact');
+Route::get('/book-a-visit', [PublicVisitBookingController::class, 'create'])
+    ->name('visit-bookings.create');
+Route::post('/book-a-visit', [PublicVisitBookingController::class, 'store'])
+    ->name('visit-bookings.store');
 Route::get('/faq', [PublicSiteController::class, 'faq'])
     ->name('faq');
 Route::get('/gallery', [PublicGalleryController::class, 'index'])
@@ -64,6 +70,18 @@ Route::prefix('admin')
             ->only(['index', 'show', 'update', 'destroy']);
         Route::patch('inbox/{communication}/reply', [InboxController::class, 'markContacted'])
             ->name('inbox.reply');
+        Route::get('visit-bookings', [VisitBookingController::class, 'index'])
+            ->name('visit-bookings.index');
+        Route::get('visit-bookings/{visitBooking}', [VisitBookingController::class, 'show'])
+            ->name('visit-bookings.show');
+        Route::patch('visit-bookings/{visitBooking}/status', [VisitBookingController::class, 'updateStatus'])
+            ->name('visit-bookings.status');
+        Route::patch('visit-bookings/{visitBooking}/notes', [VisitBookingController::class, 'updateNotes'])
+            ->name('visit-bookings.notes');
+        Route::patch('visit-bookings/{visitBooking}/communication', [VisitBookingController::class, 'recordCommunication'])
+            ->name('visit-bookings.communication');
+        Route::delete('visit-bookings/{visitBooking}', [VisitBookingController::class, 'destroy'])
+            ->name('visit-bookings.destroy');
 
         Route::post('news/{blogPost}/content-images', [BlogPostController::class, 'storeContentImage'])
             ->name('news.content-images.store');

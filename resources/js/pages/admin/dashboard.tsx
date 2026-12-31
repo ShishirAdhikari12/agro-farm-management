@@ -4,6 +4,7 @@ import Heading from '@/components/heading';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboard } from '@/routes/admin';
 import inboxRoutes from '@/routes/admin/inbox';
+import visitBookingRoutes from '@/routes/admin/visit-bookings';
 
 type Summary = {
     new_messages: number;
@@ -11,6 +12,7 @@ type Summary = {
     contacted_messages: number;
     closed_messages: number;
     total_messages: number;
+    pending_visit_bookings: number;
 };
 
 type LatestMessage = {
@@ -44,13 +46,31 @@ export default function Dashboard({ summary, latestMessages }: Props) {
             <div className="flex flex-col gap-6 p-4 sm:p-6">
                 <Heading
                     title="Dashboard"
-                    description="A quick overview of visitor messages and inquiries."
+                    description="A quick overview of visitor messages, inquiries, and visit bookings."
                 />
 
                 <section
                     aria-label="Inbox summary"
-                    className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+                    className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6"
                 >
+                    <Card className="border-border bg-popover shadow-none">
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-sm font-medium text-muted-foreground">
+                                Pending Visit Bookings
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex items-end justify-between gap-3">
+                            <p className="text-3xl font-semibold text-foreground">
+                                {summary.pending_visit_bookings}
+                            </p>
+                            <Link
+                                href={visitBookingRoutes.index().url}
+                                className="text-sm font-medium text-primary hover:underline"
+                            >
+                                Review
+                            </Link>
+                        </CardContent>
+                    </Card>
                     {summaryCards.map(({ title, value }) => (
                         <Card
                             key={title}

@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import {
     Beef,
     BookOpen,
+    CalendarDays,
     CircleHelp,
     FolderGit2,
     Inbox,
@@ -39,6 +40,7 @@ import faqRoutes from '@/routes/admin/faqs';
 import testimonialRoutes from '@/routes/admin/testimonials';
 import blogPostRoutes from '@/routes/admin/news';
 import galleryRoutes from '@/routes/admin/gallery';
+import visitBookingRoutes from '@/routes/admin/visit-bookings';
 
 const mainNavItems: NavItem[] = [
     {
@@ -50,6 +52,11 @@ const mainNavItems: NavItem[] = [
         title: 'Inbox',
         href: inboxRoutes.index(),
         icon: Inbox,
+    },
+    {
+        title: 'Visit Bookings',
+        href: visitBookingRoutes.index(),
+        icon: CalendarDays,
     },
     {
         title: 'Testimonials',

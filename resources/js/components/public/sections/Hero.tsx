@@ -5,6 +5,7 @@ import Image from "../../ui/Image";
 import { Link } from "@inertiajs/react";
 import { Button } from "../../ui/button";
 import productRoutes from '@/routes/products';
+import visitBookings from "@/routes/visit-bookings";
 
 type Props = {
   siteSettings: SiteSetting;
@@ -38,7 +39,7 @@ const Hero = ({ siteSettings }: Props) => {
             {/* actions buttons  */}
             <div className="w-full mt-8 flex flex-col md:flex-row gap-6 flex-wrap">
               <div className='w-full md:w-fit'>
-                <Link href={'/'}>
+                <Link href={visitBookings.create()}>
                   <Button variant="default" size="lg" className='cursor-pointer w-full'>
                     Book a farm visit <ArrowRight />
                   </Button>

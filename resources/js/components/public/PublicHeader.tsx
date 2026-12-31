@@ -6,6 +6,7 @@ import livestockRoutes from '@/routes/livestock';
 import productRoutes from '@/routes/products';
 import newsRoutes from '@/routes/news';
 import galleryRoutes from '@/routes/gallery';
+import visitBookingRoutes from '@/routes/visit-bookings';
 import { cn } from '@/lib/utils';
 import {
     Sheet,
@@ -115,7 +116,7 @@ const PublicHeader = () => {
 
             {/* action button  */}
             <div className="hidden w-fit lg:block">
-                <Link href={home()}>
+                <Link href={visitBookingRoutes.create()}>
                     <Button
                         variant="default"
                         size="lg"
@@ -167,7 +168,7 @@ const PublicHeader = () => {
 
                     <SheetFooter>
                         <div className="w-fit">
-                            <Link href={home()}>
+                            <Link href={visitBookingRoutes.create()}>
                                 <Button
                                     variant="default"
                                     size="lg"
