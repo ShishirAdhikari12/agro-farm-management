@@ -61,7 +61,7 @@ class SeoMetadata
                 'about' => $siteSettings->heroImageUrl(),
                 default => null,
             },
-            canonicalUrl: $request->url(),
+            canonicalUrl: route($routeName),
             siteSettings: $siteSettings,
         );
     }

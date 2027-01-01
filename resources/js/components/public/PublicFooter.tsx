@@ -6,6 +6,7 @@ import newsRoutes from '@/routes/news';
 import galleryRoutes from '@/routes/gallery';
 import visitBookingRoutes from '@/routes/visit-bookings';
 import type { SiteSetting } from '@/types/site-settings';
+import ShareButton from '@/components/public/ShareButton';
 
 type FooterLink = {
     label: string;
@@ -89,6 +90,12 @@ export default function PublicFooter() {
                         Agriculture, livestock and life on the land. Rooted in
                         the hills of Nepal.
                     </p>
+                    <ShareButton
+                        title={farmName}
+                        text="Discover our farm, products, and livestock."
+                        url={home().url}
+                        className="mt-5 border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                    />
                 </div>
 
                 <FooterLinkGroup title="Explore" links={exploreLinks} />

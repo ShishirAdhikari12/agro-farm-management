@@ -2,6 +2,7 @@
 
 use App\Models\BlogPost;
 use App\Models\Livestock;
+use App\Models\LivestockImage;
 use App\Models\Product;
 use App\Models\SiteSetting;
 use App\Models\User;
@@ -10,11 +11,27 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('public pages receive canonical metadata and organization structured data', function () {
+    SiteSetting::query()->create([
+        'farm_name' => 'Sirjanshil Agriculture & Livestock Farm',
+    ]);
+
     $this->get(route('home'))
         ->assertOk()
+        ->assertSee('<title data-inertia="">Sirjanshil Agriculture &amp; Livestock Farm | Fresh Farm Products &amp; Agro Tourism</title>', false)
+        ->assertSee('name="description" content="Discover fresh agricultural products, healthy livestock, and farm experiences at Sirjanshil Agriculture &amp; Livestock Farm."', false)
+        ->assertSee('property="og:title" content="Sirjanshil Agriculture &amp; Livestock Farm | Fresh Farm Products &amp; Agro Tourism"', false)
+        ->assertSee('property="og:description" content="Discover fresh agricultural products, healthy livestock, and farm experiences at Sirjanshil Agriculture &amp; Livestock Farm."', false)
+        ->assertSee('property="og:type" content="website"', false)
+        ->assertSee('property="og:url" content="'.route('home').'"', false)
+        ->assertSee('property="og:site_name" content="Sirjanshil Agriculture &amp; Livestock Farm"', false)
+        ->assertSee('property="og:image" content="'.asset('images/og-image.jpg').'"', false)
+        ->assertSee('name="twitter:card" content="summary_large_image"', false)
+        ->assertSee('name="twitter:title" content="Sirjanshil Agriculture &amp; Livestock Farm | Fresh Farm Products &amp; Agro Tourism"', false)
+        ->assertSee('name="twitter:description" content="Discover fresh agricultural products, healthy livestock, and farm experiences at Sirjanshil Agriculture &amp; Livestock Farm."', false)
+        ->assertSee('name="twitter:image" content="'.asset('images/og-image.jpg').'"', false)
         ->assertInertia(fn (Assert $page) => $page
-            ->where('seo.title', 'Sirjanshil | Fresh Farm Products & Agro Tourism')
-            ->where('seo.description', 'Discover fresh agricultural products, healthy livestock, and farm experiences at Sirjanshil.')
+            ->where('seo.title', 'Sirjanshil Agriculture & Livestock Farm | Fresh Farm Products & Agro Tourism')
+            ->where('seo.description', 'Discover fresh agricultural products, healthy livestock, and farm experiences at Sirjanshil Agriculture & Livestock Farm.')
             ->where('seo.canonical_url', route('home'))
             ->where('seo.image_url', fn (string $url): bool => str_ends_with($url, '/images/og-image.jpg'))
             ->where('siteSettings.hero_image_srcset', fn (?string $srcset): bool => is_string($srcset)
@@ -25,7 +42,7 @@ test('public pages receive canonical metadata and organization structured data',
     $this->get(route('products.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('seo.title', 'Products | Sirjanshil')
+            ->where('seo.title', 'Products | Sirjanshil Agriculture & Livestock Farm')
             ->where('seo.canonical_url', route('products.index'))
             ->where('seo.structured_data.0.@type', 'Organization')
             ->where('seo.image_url', fn (string $url): bool => str_ends_with($url, '/images/og-image.jpg')),
@@ -97,6 +114,8 @@ test('product metadata uses admin values and falls back to its content', functio
 });
 
 test('livestock metadata uses its SEO fields and first description fallback', function () {
+    Storage::fake('public');
+
     $livestock = Livestock::factory()->create([
         'name' => 'Dairy Cow',
         'slug' => 'dairy-cow',
@@ -106,9 +125,16 @@ test('livestock metadata uses its SEO fields and first description fallback', fu
         'seo_description' => null,
         'seo_keywords' => 'cow, dairy',
     ]);
+    $image = LivestockImage::factory()
+        ->for($livestock)
+        ->create()
+        ->addMedia(UploadedFile::fake()->image('dairy-cow.jpg'))
+        ->toMediaCollection('images');
 
     $this->get(route('livestock.show', $livestock->slug))
         ->assertOk()
+        ->assertSee('property="og:title" content="Our Dairy Cow | Sirjanshil"', false)
+        ->assertSee('property="og:image" content="'.$image->getUrl('large').'"', false)
         ->assertInertia(fn (Assert $page) => $page
             ->where('seo.title', 'Our Dairy Cow | Sirjanshil')
             ->where('seo.description', 'A healthy dairy cow raised on our farm.')

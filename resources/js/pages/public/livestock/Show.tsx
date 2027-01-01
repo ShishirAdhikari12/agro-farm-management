@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ChevronRight, HeartHandshake } from 'lucide-react';
 import { useState } from 'react';
 import InquiryForm from '@/components/public/InquiryForm';
+import ShareButton from '@/components/public/ShareButton';
 import LivestockCard from '@/components/catalog/LivestockCard';
 import Image from '@/components/ui/Image';
 import { Button } from '@/components/ui/button';
@@ -130,6 +131,11 @@ export default function Show({ livestock, recommendations }: Props) {
                             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                                 {livestock.name}
                             </h1>
+                            <ShareButton
+                                title={livestock.name}
+                                text={livestock.description ?? undefined}
+                                className="mt-4 w-fit"
+                            />
                             <p className="mt-3 text-base leading-relaxed text-muted-foreground">
                                 {[
                                     livestock.breed,

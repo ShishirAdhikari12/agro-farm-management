@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ChevronRight, PackageCheck } from 'lucide-react';
 import { useState } from 'react';
 import InquiryForm from '@/components/public/InquiryForm';
+import ShareButton from '@/components/public/ShareButton';
 import ProductCard from '@/components/catalog/ProductCard';
 import StatusBadge from '@/components/catalog/StatusBadge';
 import Image from '@/components/ui/Image';
@@ -130,6 +131,15 @@ export default function Show({ product, recommendations }: Props) {
                             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                                 {product.name}
                             </h1>
+                            <ShareButton
+                                title={product.name}
+                                text={
+                                    product.short_description ??
+                                    product.description ??
+                                    undefined
+                                }
+                                className="mt-4 w-fit"
+                            />
                             {product.short_description && (
                                 <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                                     {product.short_description}

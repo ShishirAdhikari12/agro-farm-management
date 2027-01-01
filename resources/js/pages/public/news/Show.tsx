@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import NewsCard, { type NewsCardData } from '@/components/public/NewsCard';
+import ShareButton from '@/components/public/ShareButton';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import newsRoutes from '@/routes/news';
@@ -54,6 +55,7 @@ export default function Show({ post, latestNews }: Props) {
                                 </span>
                             )}
                         </div>
+                        <ShareButton title={post.title} text={post.excerpt} />
                     </div>
 
                     {post.featured_image_url && (

@@ -3,6 +3,7 @@ import { Pin } from 'lucide-react';
 import newsRoutes from '@/routes/news';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import ShareButton from '@/components/public/ShareButton';
 
 export type NewsCardData = {
     id: number;
@@ -73,9 +74,16 @@ export default function NewsCard({ post }: Props) {
                 <p className="line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
                     {post.excerpt}
                 </p>
-                <Button asChild variant="link" className="h-auto px-0">
-                    <Link href={href}>Read More</Link>
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button asChild variant="link" className="h-auto px-0">
+                        <Link href={href}>Read More</Link>
+                    </Button>
+                    <ShareButton
+                        title={post.title}
+                        text={post.excerpt}
+                        url={href}
+                    />
+                </div>
             </CardContent>
         </Card>
     );
