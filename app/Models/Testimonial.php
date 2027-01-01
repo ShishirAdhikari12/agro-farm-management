@@ -37,7 +37,7 @@ class Testimonial extends Model implements HasMedia
     {
         $this->addMediaCollection('customer_photo')
             ->singleFile()
-            ->useDisk('public');
+            ->useDisk('s3');
     }
 
     public function registerMediaConversions(?Media $media = null): void

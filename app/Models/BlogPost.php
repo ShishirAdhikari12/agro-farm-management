@@ -56,10 +56,10 @@ class BlogPost extends Model implements HasMedia
     {
         $this->addMediaCollection('featured_image')
             ->singleFile()
-            ->useDisk('public');
+            ->useDisk('s3');
 
         $this->addMediaCollection('content_images')
-            ->useDisk('public');
+            ->useDisk('s3');
     }
 
     public function registerMediaConversions(?Media $media = null): void
@@ -107,7 +107,7 @@ class BlogPost extends Model implements HasMedia
             ['medium', 800],
             ['large', 1200],
         ])
-            ->map(fn (array $size): string => $media->getUrl($size[0]).' '.$size[1].'w')
+            ->map(fn(array $size): string => $media->getUrl($size[0]) . ' ' . $size[1] . 'w')
             ->implode(', ');
     }
 

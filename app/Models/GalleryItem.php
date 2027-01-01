@@ -55,15 +55,15 @@ class GalleryItem extends Model implements HasMedia
                 })
                     ->orWhere(function (Builder $productQuery): void {
                         $productQuery->where('source_type', 'product')
-                            ->whereHasMorph('source', [Product::class], fn (Builder $query) => $query->where('status', 'published'));
+                            ->whereHasMorph('source', [Product::class], fn(Builder $query) => $query->where('status', 'published'));
                     })
                     ->orWhere(function (Builder $livestockQuery): void {
                         $livestockQuery->where('source_type', 'livestock')
-                            ->whereHasMorph('source', [Livestock::class], fn (Builder $query) => $query->where('status', 'published'));
+                            ->whereHasMorph('source', [Livestock::class], fn(Builder $query) => $query->where('status', 'published'));
                     })
                     ->orWhere(function (Builder $blogQuery): void {
                         $blogQuery->where('source_type', 'blog')
-                            ->whereHasMorph('source', [BlogPost::class], fn (Builder $query) => $query->where('status', BlogPost::STATUS_PUBLISHED));
+                            ->whereHasMorph('source', [BlogPost::class], fn(Builder $query) => $query->where('status', BlogPost::STATUS_PUBLISHED));
                     });
             });
     }
@@ -84,7 +84,7 @@ class GalleryItem extends Model implements HasMedia
     {
         $this->addMediaCollection('image')
             ->singleFile()
-            ->useDisk('public');
+            ->useDisk('s3');
     }
 
     public function registerMediaConversions(?Media $media = null): void
