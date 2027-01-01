@@ -1,50 +1,17 @@
-FROM composer:2 AS composer
+# ==========================
+# Stage 1: Build
+# ==========================
+FROM php:8.4-cli-alpine AS builder
 
 WORKDIR /app
 
-COPY composer.json composer.lock ./
-
-RUN composer install \
-    --no-dev \
-    --prefer-dist \
-    --no-interaction \
-    --no-progress \
-    --optimize-autoloader
-
-COPY . .
-
-RUN composer dump-autoload --optimize
-
-
-FROM node:22-alpine AS frontend
-
-WORKDIR /app
-
-COPY package*.json ./
-
-RUN npm ci
-
-COPY . .
-
-RUN npm run build
-
-
-FROM php:8.4-cli-alpine
-
-WORKDIR /var/www/html
-
+# System packages
 RUN apk add --no-cache \
     git \
     unzip \
-    libpng \
-    libjpeg-turbo \
-    freetype \
-    libwebp \
-    libzip \
-    postgresql-libs \
-    icu-libs \
-    oniguruma \
-    sqlite-libs \
+    curl \
+    nodejs \
+    npm \
     icu-dev \
     libzip-dev \
     postgresql-dev \
@@ -53,7 +20,71 @@ RUN apk add --no-cache \
     libpng-dev \
     libjpeg-turbo-dev \
     libwebp-dev \
+    oniguruma-dev \
     linux-headers
+
+# PHP extensions
+RUN docker-php-ext-configure gd \
+    --with-freetype \
+    --with-jpeg \
+    --with-webp
+
+RUN docker-php-ext-install \
+    gd \
+    pdo \
+    pdo_pgsql \
+    pdo_sqlite \
+    zip \
+    intl \
+    bcmath \
+    exif \
+    opcache
+
+# Install Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Copy composer files first (cache optimization)
+COPY composer.json composer.lock ./
+
+RUN composer install \
+    --no-dev \
+    --prefer-dist \
+    --optimize-autoloader \
+    --no-interaction
+
+# Copy package files
+COPY package*.json ./
+
+RUN npm ci
+
+# Copy application
+COPY . .
+
+# Build frontend (Wayfinder now has PHP available)
+RUN npm run build
+
+# Optimize autoloader
+RUN composer dump-autoload --optimize
+
+
+# ==========================
+# Stage 2: Runtime
+# ==========================
+FROM php:8.4-cli-alpine
+
+WORKDIR /var/www/html
+
+RUN apk add --no-cache \
+    git \
+    unzip \
+    icu-libs \
+    libzip \
+    postgresql-libs \
+    sqlite-libs \
+    freetype \
+    libpng \
+    libjpeg-turbo \
+    libwebp
 
 RUN docker-php-ext-configure gd \
     --with-freetype \
@@ -71,11 +102,7 @@ RUN docker-php-ext-install \
     exif \
     opcache
 
-COPY --from=composer /usr/bin/composer /usr/bin/composer
-
-COPY --from=composer /app /var/www/html
-
-COPY --from=frontend /app/public/build ./public/build
+COPY --from=builder /app .
 
 COPY start.sh /usr/local/bin/start.sh
 
