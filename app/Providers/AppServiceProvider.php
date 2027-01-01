@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\LoginResponse as AppLoginResponse;
+use App\Http\Responses\TwoFactorLoginResponse as AppTwoFactorLoginResponse;
 use App\Models\BlogPost;
 use App\Models\Livestock;
 use App\Models\Product;
@@ -15,6 +17,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,7 +27,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(LoginResponseContract::class, AppLoginResponse::class);
+        $this->app->singleton(TwoFactorLoginResponseContract::class, AppTwoFactorLoginResponse::class);
     }
 
     /**
@@ -47,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
             $request = $response->request;
 
             if (
-                !\in_array($status, [403, 404, 500], true)
+                ! \in_array($status, [403, 404, 500], true)
                 || $request->expectsJson()
                 || $request->is('api/*')
             ) {
@@ -58,7 +63,7 @@ class AppServiceProvider extends ServiceProvider
                 && $request->is('admin', 'admin/*');
             $farmName = config('app.name');
 
-            if (!\is_string($farmName) || trim($farmName) === '' || $farmName === 'Laravel') {
+            if (! \is_string($farmName) || trim($farmName) === '' || $farmName === 'Laravel') {
                 $farmName = 'Sirjanshil Agriculture & Livestock Farm';
             }
 
@@ -106,7 +111,7 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Password::defaults(
-            fn(): ?Password => app()->isProduction()
+            fn (): ?Password => app()->isProduction()
                 ? Password::min(12)
                     ->mixedCase()
                     ->letters()

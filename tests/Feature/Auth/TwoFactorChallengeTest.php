@@ -33,3 +33,26 @@ test('two factor challenge can be rendered', function () {
             ->component('auth/two-factor-challenge'),
         );
 });
+
+test('users are redirected to the admin dashboard after completing two factor login', function () {
+    Features::twoFactorAuthentication([
+        'confirm' => true,
+        'confirmPassword' => true,
+    ]);
+
+    $user = User::factory()->withTwoFactor()->create();
+
+    $this->withSession([
+        'url.intended' => route('home', absolute: false),
+    ])->post(route('login'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('two-factor.login'));
+
+    $response = $this->post(route('two-factor.login'), [
+        'recovery_code' => 'recovery-code-1',
+    ]);
+
+    $response->assertRedirect(route('admin.dashboard', absolute: false));
+    $this->assertAuthenticatedAs($user);
+});

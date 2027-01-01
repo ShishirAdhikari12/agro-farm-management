@@ -22,6 +22,19 @@ test('users can authenticate using the login screen', function () {
     $response->assertRedirect(route('admin.dashboard', absolute: false));
 });
 
+test('users are redirected to the admin dashboard after login despite an intended URL', function () {
+    $user = User::factory()->create();
+
+    $response = $this->withSession([
+        'url.intended' => route('home', absolute: false),
+    ])->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $response->assertRedirect(route('admin.dashboard', absolute: false));
+});
+
 test('users with two factor enabled are redirected to two factor challenge', function () {
     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 

@@ -1,14 +1,22 @@
-import { Link } from '@inertiajs/react';
-import AppLogoIcon from '@/components/app-logo-icon';
+import { Link, usePage } from '@inertiajs/react';
+import { Sprout } from 'lucide-react';
 import SiteFavicon from '@/components/site-favicon';
+import Image from '@/components/ui/Image';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
+import type { SiteSetting } from '@/types/site-settings';
+
+type PageProps = {
+    siteSettings: Pick<SiteSetting, 'farm_name' | 'logo'>;
+};
 
 export default function AuthSimpleLayout({
     children,
     title,
     description,
 }: AuthLayoutProps) {
+    const { siteSettings } = usePage<PageProps>().props;
+
     return (
         <>
             <SiteFavicon />
@@ -18,11 +26,27 @@ export default function AuthSimpleLayout({
                         <div className="flex flex-col items-center gap-4">
                             <Link
                                 href={home()}
-                                className="flex flex-col items-center gap-2 font-medium"
+                                className="flex flex-col items-center gap-3 font-medium"
                             >
-                                <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-md">
-                                    <AppLogoIcon className="size-9 fill-current text-[var(--foreground)] dark:text-white" />
-                                </div>
+                                <Image
+                                    src={siteSettings.logo ?? undefined}
+                                    alt={`${siteSettings.farm_name} logo`}
+                                    className="h-16 w-40"
+                                    imgProps={{
+                                        className: 'size-full object-contain',
+                                    }}
+                                    fallback={
+                                        <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                            <Sprout
+                                                aria-hidden="true"
+                                                className="size-8"
+                                            />
+                                        </div>
+                                    }
+                                />
+                                <span className="text-sm font-semibold text-foreground">
+                                    {siteSettings.farm_name}
+                                </span>
                                 <span className="sr-only">{title}</span>
                             </Link>
 
