@@ -61,9 +61,15 @@ type Props = {
     livestock: Paginated<LivestockRow>;
     categories: { id: number; name: string }[];
     filters: Filters;
+    canManageCatalog: boolean;
 };
 
-export default function Index({ livestock, categories, filters }: Props) {
+export default function Index({
+    livestock,
+    categories,
+    filters,
+    canManageCatalog,
+}: Props) {
     const [search, setSearch] = useState(filters.search);
 
     function visitFilters(next: Partial<Filters>) {
@@ -131,22 +137,26 @@ export default function Index({ livestock, categories, filters }: Props) {
                                 in your catalog
                             </p>
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                            <Button asChild variant="outline">
-                                <Link
-                                    href={livestockCategoryRoutes.index().url}
-                                >
-                                    <Tags aria-hidden="true" />
-                                    Manage categories
-                                </Link>
-                            </Button>
-                            <Button asChild>
-                                <Link href={livestockRoutes.create().url}>
-                                    <Plus aria-hidden="true" />
-                                    Add livestock
-                                </Link>
-                            </Button>
-                        </div>
+                        {canManageCatalog && (
+                            <div className="flex flex-wrap gap-2">
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={
+                                            livestockCategoryRoutes.index().url
+                                        }
+                                    >
+                                        <Tags aria-hidden="true" />
+                                        Manage categories
+                                    </Link>
+                                </Button>
+                                <Button asChild>
+                                    <Link href={livestockRoutes.create().url}>
+                                        <Plus aria-hidden="true" />
+                                        Add livestock
+                                    </Link>
+                                </Button>
+                            </div>
+                        )}
                     </CardHeader>
 
                     <div className="flex gap-5 overflow-x-auto border-b px-4 sm:px-6">
@@ -402,22 +412,24 @@ export default function Index({ livestock, categories, filters }: Props) {
                                                                 />
                                                             </Link>
                                                         </Button>
-                                                        <Button
-                                                            size="icon"
-                                                            variant="ghost"
-                                                            aria-label={`Delete ${animal.name}`}
-                                                            onClick={() =>
-                                                                deleteLivestock(
-                                                                    animal.id,
-                                                                    animal.name,
-                                                                )
-                                                            }
-                                                        >
-                                                            <Trash2
-                                                                aria-hidden="true"
-                                                                className="size-4 text-destructive"
-                                                            />
-                                                        </Button>
+                                                        {canManageCatalog && (
+                                                            <Button
+                                                                size="icon"
+                                                                variant="ghost"
+                                                                aria-label={`Delete ${animal.name}`}
+                                                                onClick={() =>
+                                                                    deleteLivestock(
+                                                                        animal.id,
+                                                                        animal.name,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Trash2
+                                                                    aria-hidden="true"
+                                                                    className="size-4 text-destructive"
+                                                                />
+                                                            </Button>
+                                                        )}
                                                     </div>
                                                 </TableCell>
                                             </TableRow>

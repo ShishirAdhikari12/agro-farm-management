@@ -92,6 +92,7 @@ class ProductController extends Controller
                 'sort' => $sort,
                 'direction' => $direction,
             ],
+            'canManageCatalog' => ! $request->user()->isEditor(),
         ]);
     }
 
@@ -126,7 +127,7 @@ class ProductController extends Controller
         return to_route('admin.products.index');
     }
 
-    public function edit(Product $product): Response
+    public function edit(Request $request, Product $product): Response
     {
         $product->load('images.media');
 
@@ -156,12 +157,25 @@ class ProductController extends Controller
                 ])->all(),
             ],
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'seoOnly' => $request->user()->isEditor(),
         ]);
     }
 
     public function update(SaveProductRequest $request, Product $product): RedirectResponse
     {
         $data = $request->validated();
+
+        if ($request->user()->isEditor()) {
+            $product->update($data);
+
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => 'Product SEO metadata updated.',
+            ]);
+
+            return to_route('admin.products.edit', $product);
+        }
+
         $uploads = $data['images'] ?? [];
         $imageOrder = $data['image_order'] ?? null;
         unset($data['images'], $data['image_order']);

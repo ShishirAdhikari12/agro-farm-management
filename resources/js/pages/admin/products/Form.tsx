@@ -58,9 +58,10 @@ type ProductFormData = {
 type Props = {
     product: ProductFormData | null;
     categories: { id: number; name: string }[];
+    seoOnly?: boolean;
 };
 
-export default function Form({ product, categories }: Props) {
+export default function Form({ product, categories, seoOnly = false }: Props) {
     const [slugEdited, setSlugEdited] = useState(Boolean(product));
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
     const form = useForm({
@@ -170,6 +171,46 @@ export default function Form({ product, categories }: Props) {
                 },
             );
         }
+    }
+
+    if (seoOnly && product) {
+        return (
+            <>
+                <Head title={`Edit SEO for ${product.name}`} />
+                <div className="flex flex-col gap-6 p-4 sm:p-6">
+                    <Heading
+                        title={`SEO: ${product.name}`}
+                        description="Update search and social metadata for this product."
+                    />
+                    <form
+                        onSubmit={handleSubmit}
+                        className="grid gap-6 xl:max-w-3xl"
+                    >
+                        <SeoFields
+                            values={{
+                                seo_title: form.data.seo_title,
+                                seo_description: form.data.seo_description,
+                                seo_keywords: form.data.seo_keywords,
+                            }}
+                            errors={form.errors}
+                            onChange={(field, value) =>
+                                form.setData(field, value)
+                            }
+                        />
+                        <div className="flex justify-end gap-3">
+                            <Button asChild variant="outline">
+                                <Link href={productRoutes.index().url}>
+                                    Cancel
+                                </Link>
+                            </Button>
+                            <Button type="submit" disabled={form.processing}>
+                                {form.processing ? 'Saving...' : 'Save SEO'}
+                            </Button>
+                        </div>
+                    </form>
+                </div>
+            </>
+        );
     }
 
     return (

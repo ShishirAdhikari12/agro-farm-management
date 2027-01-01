@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -12,7 +13,10 @@ class SaveProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        return $user instanceof User
+            && ($user->isAdmin() || $user->isStaff() || ($user->isEditor() && $this->isMethod('put')));
     }
 
     protected function prepareForValidation(): void
@@ -34,6 +38,16 @@ class SaveProductRequest extends FormRequest
      */
     public function rules(): array
     {
+        $seoRules = [
+            'seo_title' => ['nullable', 'string', 'max:255'],
+            'seo_description' => ['nullable', 'string', 'max:5000'],
+            'seo_keywords' => ['nullable', 'string', 'max:500'],
+        ];
+
+        if ($this->user() instanceof User && $this->user()->isEditor()) {
+            return $seoRules;
+        }
+
         $product = $this->route('product');
         $productId = $product instanceof Product ? $product->getKey() : null;
 
@@ -52,9 +66,7 @@ class SaveProductRequest extends FormRequest
             'availability_status' => ['required', Rule::in(['available', 'limited', 'unavailable'])],
             'featured' => ['sometimes', 'boolean'],
             'status' => ['required', Rule::in(['draft', 'published', 'archived'])],
-            'seo_title' => ['nullable', 'string', 'max:255'],
-            'seo_description' => ['nullable', 'string', 'max:5000'],
-            'seo_keywords' => ['nullable', 'string', 'max:500'],
+            ...$seoRules,
             'images' => ['sometimes', 'array', 'max:12'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'image_order' => ['sometimes', 'array'],

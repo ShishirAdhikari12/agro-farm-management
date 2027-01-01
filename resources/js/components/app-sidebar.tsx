@@ -12,7 +12,9 @@ import {
     Settings,
     Star,
     Tags,
+    Users,
 } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -40,6 +42,7 @@ import testimonialRoutes from '@/routes/admin/testimonials';
 import blogPostRoutes from '@/routes/admin/news';
 import galleryRoutes from '@/routes/admin/gallery';
 import visitBookingRoutes from '@/routes/admin/visit-bookings';
+import userRoutes from '@/routes/admin/users';
 
 const mainNavItems: NavItem[] = [
     {
@@ -102,7 +105,37 @@ const mainNavItems: NavItem[] = [
         href: siteSettingsRoutes.edit(),
         icon: Settings,
     },
+    {
+        title: 'Users',
+        href: userRoutes.index(),
+        icon: Users,
+    },
 ];
+
+const roleNavItems = {
+    admin: mainNavItems.map((item) => item.title),
+    staff: [
+        'Dashboard',
+        'Inbox',
+        'Visit Bookings',
+        'Products',
+        'Categories',
+        'Livestock',
+        'Livestock categories',
+    ],
+    editor: [
+        'Dashboard',
+        'Products',
+        'Livestock',
+        'News',
+        'Gallery',
+        'Testimonials',
+        'FAQs',
+    ],
+    demo: mainNavItems
+        .filter((item) => item.title !== 'Users')
+        .map((item) => item.title),
+} as const;
 
 const footerNavItems: NavItem[] = [
     {
@@ -113,6 +146,13 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
+    const { auth } = usePage().props;
+    const role = auth.user?.role;
+    const allowedNavItems = role ? new Set<string>(roleNavItems[role]) : null;
+    const visibleNavItems = role
+        ? mainNavItems.filter((item) => allowedNavItems?.has(item.title))
+        : [];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -132,7 +172,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={visibleNavItems} />
             </SidebarContent>
 
             <SidebarFooter>

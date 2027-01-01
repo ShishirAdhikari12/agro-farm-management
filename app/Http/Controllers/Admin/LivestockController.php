@@ -99,6 +99,7 @@ class LivestockController extends Controller
                 'sort' => $sort,
                 'direction' => $direction,
             ],
+            'canManageCatalog' => ! $request->user()->isEditor(),
         ]);
     }
 
@@ -133,7 +134,7 @@ class LivestockController extends Controller
         return to_route('admin.livestock.index');
     }
 
-    public function edit(Livestock $livestock): Response
+    public function edit(Request $request, Livestock $livestock): Response
     {
         $livestock->load('images.media');
 
@@ -163,12 +164,25 @@ class LivestockController extends Controller
                 ])->all(),
             ],
             'categories' => $this->categoryOptions(),
+            'seoOnly' => $request->user()->isEditor(),
         ]);
     }
 
     public function update(SaveLivestockRequest $request, Livestock $livestock): RedirectResponse
     {
         $data = $request->validated();
+
+        if ($request->user()->isEditor()) {
+            $livestock->update($data);
+
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => 'Livestock SEO metadata updated.',
+            ]);
+
+            return to_route('admin.livestock.edit', $livestock);
+        }
+
         $uploads = $data['images'] ?? [];
         $imageOrder = $data['image_order'] ?? null;
         unset($data['images'], $data['image_order']);

@@ -47,6 +47,7 @@ type ProductRow = {
 type Props = {
     products: Paginated<ProductRow>;
     categories: { id: number; name: string }[];
+    canManageCatalog: boolean;
     filters: {
         search: string;
         category: string;
@@ -56,7 +57,12 @@ type Props = {
     };
 };
 
-export default function Index({ products, categories, filters }: Props) {
+export default function Index({
+    products,
+    categories,
+    filters,
+    canManageCatalog,
+}: Props) {
     const [search, setSearch] = useState(filters.search);
 
     function visitFilters(next: Partial<Props['filters']>) {
@@ -124,12 +130,14 @@ export default function Index({ products, categories, filters }: Props) {
                                 in your catalog
                             </p>
                         </div>
-                        <Button asChild>
-                            <Link href={productRoutes.create().url}>
-                                <Plus aria-hidden="true" />
-                                Add product
-                            </Link>
-                        </Button>
+                        {canManageCatalog && (
+                            <Button asChild>
+                                <Link href={productRoutes.create().url}>
+                                    <Plus aria-hidden="true" />
+                                    Add product
+                                </Link>
+                            </Button>
+                        )}
                     </CardHeader>
                     <div className="flex gap-5 overflow-x-auto border-b px-4 sm:px-6">
                         {[
@@ -371,22 +379,24 @@ export default function Index({ products, categories, filters }: Props) {
                                                     {product.updated_at ?? '—'}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        aria-label={`Delete ${product.name}`}
-                                                        onClick={() =>
-                                                            deleteProduct(
-                                                                product.id,
-                                                                product.name,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash2
-                                                            aria-hidden="true"
-                                                            className="size-4 text-destructive"
-                                                        />
-                                                    </Button>
+                                                    {canManageCatalog && (
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            aria-label={`Delete ${product.name}`}
+                                                            onClick={() =>
+                                                                deleteProduct(
+                                                                    product.id,
+                                                                    product.name,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Trash2
+                                                                aria-hidden="true"
+                                                                className="size-4 text-destructive"
+                                                            />
+                                                        </Button>
+                                                    )}
                                                 </TableCell>
                                             </TableRow>
                                         ))

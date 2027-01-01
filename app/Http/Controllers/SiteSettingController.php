@@ -17,9 +17,10 @@ class SiteSettingController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(SiteSetting $siteSetting): Response
+    public function edit(): Response
     {
-        $settings = $this->siteSettings();
+        $settings = SiteSetting::query()->first()
+            ?? new SiteSetting(['farm_name' => 'Sirjanshil']);
 
         return Inertia::render('admin/siteSettings/Edit', [
             'siteSettings' => [

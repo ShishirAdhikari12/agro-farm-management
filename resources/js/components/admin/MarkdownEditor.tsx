@@ -9,6 +9,7 @@ import {
     Quote,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -229,6 +230,21 @@ export default function MarkdownEditor({
                     firstValidationError(body) ??
                         'The image could not be validated.',
                 );
+
+                return;
+            }
+
+            if (response.status === 403) {
+                const body: unknown = await response.json();
+                const message =
+                    typeof body === 'object' &&
+                    body !== null &&
+                    'message' in body &&
+                    typeof body.message === 'string'
+                        ? body.message
+                        : 'Demo accounts cannot upload images or save changes.';
+
+                toast.warning(message);
 
                 return;
             }

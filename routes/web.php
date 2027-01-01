@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\LivestockCategoryController;
 use App\Http\Controllers\Admin\LivestockController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\TestimonialController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VisitBookingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicContactController;
@@ -72,72 +73,95 @@ Route::post('/livestock/{livestock:slug}/inquiries', [PublicInquiryController::c
 // Route::inertia('/about', 'public/About')->name('about');
 
 Route::prefix('admin')
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'role:admin,staff,editor,demo'])
     ->name('admin.')
     ->group(function () {
-
         Route::get('/', [DashboardController::class, 'index'])
             ->name('dashboard');
-        Route::resource('inbox', InboxController::class)
-            ->parameters(['inbox' => 'communication'])
-            ->only(['index', 'show', 'update', 'destroy']);
-        Route::patch('inbox/{communication}/reply', [InboxController::class, 'markContacted'])
-            ->name('inbox.reply');
-        Route::get('visit-bookings', [VisitBookingController::class, 'index'])
-            ->name('visit-bookings.index');
-        Route::get('visit-bookings/{visitBooking}', [VisitBookingController::class, 'show'])
-            ->name('visit-bookings.show');
-        Route::patch('visit-bookings/{visitBooking}/status', [VisitBookingController::class, 'updateStatus'])
-            ->name('visit-bookings.status');
-        Route::patch('visit-bookings/{visitBooking}/notes', [VisitBookingController::class, 'updateNotes'])
-            ->name('visit-bookings.notes');
-        Route::patch('visit-bookings/{visitBooking}/communication', [VisitBookingController::class, 'recordCommunication'])
-            ->name('visit-bookings.communication');
-        Route::delete('visit-bookings/{visitBooking}', [VisitBookingController::class, 'destroy'])
-            ->name('visit-bookings.destroy');
+        Route::middleware('role:admin,staff,demo')->group(function () {
+            Route::resource('inbox', InboxController::class)
+                ->parameters(['inbox' => 'communication'])
+                ->only(['index', 'show', 'update', 'destroy']);
+            Route::patch('inbox/{communication}/reply', [InboxController::class, 'markContacted'])
+                ->name('inbox.reply');
 
-        Route::post('news/{blogPost}/content-images', [BlogPostController::class, 'storeContentImage'])
-            ->name('news.content-images.store');
-        Route::resource('news', BlogPostController::class)
-            ->parameters(['news' => 'blogPost'])
-            ->except(['show']);
-        Route::get('gallery', [GalleryController::class, 'index'])
-            ->name('gallery.index');
-        Route::get('gallery/sources', [GalleryController::class, 'sources'])
-            ->name('gallery.sources.index');
-        Route::post('gallery/sources', [GalleryController::class, 'storeSources'])
-            ->name('gallery.sources.store');
-        Route::get('gallery/uploads/create', [GalleryController::class, 'createUpload'])
-            ->name('gallery.uploads.create');
-        Route::post('gallery/uploads', [GalleryController::class, 'storeUpload'])
-            ->name('gallery.uploads.store');
-        Route::get('gallery/{galleryItem}/edit', [GalleryController::class, 'edit'])
-            ->name('gallery.edit');
-        Route::put('gallery/{galleryItem}', [GalleryController::class, 'update'])
-            ->name('gallery.update');
-        Route::delete('gallery/{galleryItem}', [GalleryController::class, 'destroy'])
-            ->name('gallery.destroy');
-        Route::resource('testimonials', TestimonialController::class)->except(['show']);
-        Route::resource('faqs', FaqController::class)->except(['show']);
-        Route::resource('categories', CategoryController::class)->except(['show']);
-        Route::delete('livestock/{livestock}/images/{image}', [LivestockController::class, 'destroyImage'])
-            ->scopeBindings()
-            ->name('livestock.images.destroy');
-        Route::resource('livestock', LivestockController::class)->except(['show']);
-        Route::resource('livestock-categories', LivestockCategoryController::class)->except(['show']);
-        Route::delete('products/{product}/images/{image}', [ProductController::class, 'destroyImage'])
-            ->scopeBindings()
-            ->name('products.images.destroy');
-        Route::resource('products', ProductController::class)->except(['show']);
+            Route::get('visit-bookings', [VisitBookingController::class, 'index'])
+                ->name('visit-bookings.index');
+            Route::get('visit-bookings/{visitBooking}', [VisitBookingController::class, 'show'])
+                ->name('visit-bookings.show');
+            Route::patch('visit-bookings/{visitBooking}/status', [VisitBookingController::class, 'updateStatus'])
+                ->name('visit-bookings.status');
+            Route::patch('visit-bookings/{visitBooking}/notes', [VisitBookingController::class, 'updateNotes'])
+                ->name('visit-bookings.notes');
+            Route::patch('visit-bookings/{visitBooking}/communication', [VisitBookingController::class, 'recordCommunication'])
+                ->name('visit-bookings.communication');
+            Route::delete('visit-bookings/{visitBooking}', [VisitBookingController::class, 'destroy'])
+                ->name('visit-bookings.destroy');
 
-        // Route::resource('gallery', GalleryController::class)
-        //     ->only(['index', 'store', 'destroy']);
+            Route::resource('categories', CategoryController::class)->except(['show']);
+            Route::resource('livestock-categories', LivestockCategoryController::class)->except(['show']);
 
-        Route::get('site-settings', [SiteSettingController::class, 'edit'])
-            ->name('siteSettingsRoutes.edit');
+            Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+            Route::post('products', [ProductController::class, 'store'])->name('products.store');
+            Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+            Route::delete('products/{product}/images/{image}', [ProductController::class, 'destroyImage'])
+                ->scopeBindings()
+                ->name('products.images.destroy');
 
-        Route::put('site-settings', [SiteSettingController::class, 'update'])
-            ->name('siteSettingsRoutes.update');
+            Route::get('livestock/create', [LivestockController::class, 'create'])->name('livestock.create');
+            Route::post('livestock', [LivestockController::class, 'store'])->name('livestock.store');
+            Route::delete('livestock/{livestock}', [LivestockController::class, 'destroy'])->name('livestock.destroy');
+            Route::delete('livestock/{livestock}/images/{image}', [LivestockController::class, 'destroyImage'])
+                ->scopeBindings()
+                ->name('livestock.images.destroy');
+        });
+
+        Route::middleware('role:admin,staff,editor,demo')->group(function () {
+            Route::get('products', [ProductController::class, 'index'])->name('products.index');
+            Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+            Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+
+            Route::get('livestock', [LivestockController::class, 'index'])->name('livestock.index');
+            Route::get('livestock/{livestock}/edit', [LivestockController::class, 'edit'])->name('livestock.edit');
+            Route::put('livestock/{livestock}', [LivestockController::class, 'update'])->name('livestock.update');
+        });
+
+        Route::middleware('role:admin,editor,demo')->group(function () {
+            Route::post('news/{blogPost}/content-images', [BlogPostController::class, 'storeContentImage'])
+                ->name('news.content-images.store');
+            Route::resource('news', BlogPostController::class)
+                ->parameters(['news' => 'blogPost'])
+                ->except(['show']);
+            Route::get('gallery', [GalleryController::class, 'index'])->name('gallery.index');
+            Route::get('gallery/sources', [GalleryController::class, 'sources'])->name('gallery.sources.index');
+            Route::post('gallery/sources', [GalleryController::class, 'storeSources'])->name('gallery.sources.store');
+            Route::get('gallery/uploads/create', [GalleryController::class, 'createUpload'])->name('gallery.uploads.create');
+            Route::post('gallery/uploads', [GalleryController::class, 'storeUpload'])->name('gallery.uploads.store');
+            Route::get('gallery/{galleryItem}/edit', [GalleryController::class, 'edit'])->name('gallery.edit');
+            Route::put('gallery/{galleryItem}', [GalleryController::class, 'update'])->name('gallery.update');
+            Route::delete('gallery/{galleryItem}', [GalleryController::class, 'destroy'])->name('gallery.destroy');
+            Route::resource('testimonials', TestimonialController::class)->except(['show']);
+            Route::resource('faqs', FaqController::class)->except(['show']);
+        });
+
+        Route::middleware('role:admin,demo')->group(function () {
+            Route::get('site-settings', [SiteSettingController::class, 'edit'])
+                ->name('siteSettingsRoutes.edit');
+        });
+
+        Route::middleware('role:admin,demo')->group(function () {
+            Route::put('site-settings', [SiteSettingController::class, 'update'])
+                ->name('siteSettingsRoutes.update');
+        });
+
+        Route::middleware('role:admin')->group(function () {
+            Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+            Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
+            Route::put('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+            Route::patch('users/{user}/disable', [AdminUserController::class, 'disable'])->name('users.disable');
+            Route::patch('users/{user}/enable', [AdminUserController::class, 'enable'])->name('users.enable');
+            Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+        });
     });
 
 require __DIR__.'/settings.php';

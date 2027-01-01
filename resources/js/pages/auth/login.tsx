@@ -8,16 +8,23 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    demoCredentials: {
+        email: string;
+        password: string;
+    };
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    demoCredentials,
+}: Props) {
     return (
         <>
             <Head title="Log in" />
@@ -42,6 +49,32 @@ export default function Login({ status, canResetPassword }: Props) {
                             {status}
                         </div>
                     )}
+
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
+                        <p className="font-semibold text-foreground">
+                            Try the read-only demo
+                        </p>
+                        <p className="mt-1 text-muted-foreground">
+                            You can explore the portal, but demo accounts cannot
+                            upload images or save changes.
+                        </p>
+                        <dl className="mt-3 grid gap-1">
+                            <div>
+                                <dt className="inline font-medium">Email: </dt>
+                                <dd className="inline">
+                                    {demoCredentials.email}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt className="inline font-medium">
+                                    Password:{' '}
+                                </dt>
+                                <dd className="inline">
+                                    {demoCredentials.password}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
 
                     <Form
                         {...store.form()}
@@ -116,13 +149,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                         Sign in to dashboard
                                     </Button>
                                 </div>
-
-                                <div className="text-center text-sm text-muted-foreground">
-                                    Don't have an account?{' '}
-                                    <TextLink href={register()} tabIndex={5}>
-                                        Sign up
-                                    </TextLink>
-                                </div>
                             </>
                         )}
                     </Form>
@@ -130,7 +156,7 @@ export default function Login({ status, canResetPassword }: Props) {
             </Card>
 
             <p className="text-center text-xs text-muted-foreground">
-                Authorized farm staff only
+                Staff, editors, and read-only demo access
             </p>
         </>
     );
