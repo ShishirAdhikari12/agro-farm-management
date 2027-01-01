@@ -7,8 +7,10 @@ use App\Models\Livestock;
 use App\Models\Product;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\ExceptionResponse;
@@ -29,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+
+        if (App::environment('production')) {
+            URL::forceScheme('https');
+        }
+
         Relation::morphMap([
             'product' => Product::class,
             'livestock' => Livestock::class,
@@ -39,9 +46,11 @@ class AppServiceProvider extends ServiceProvider
             $status = $response->statusCode();
             $request = $response->request;
 
-            if (! \in_array($status, [403, 404, 500], true)
+            if (
+                !\in_array($status, [403, 404, 500], true)
                 || $request->expectsJson()
-                || $request->is('api/*')) {
+                || $request->is('api/*')
+            ) {
                 return null;
             }
 
@@ -49,7 +58,7 @@ class AppServiceProvider extends ServiceProvider
                 && $request->is('admin', 'admin/*');
             $farmName = config('app.name');
 
-            if (! \is_string($farmName) || trim($farmName) === '' || $farmName === 'Laravel') {
+            if (!\is_string($farmName) || trim($farmName) === '' || $farmName === 'Laravel') {
                 $farmName = 'Sirjanshil Agriculture & Livestock Farm';
             }
 
@@ -96,14 +105,15 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
+        Password::defaults(
+            fn(): ?Password => app()->isProduction()
+                ? Password::min(12)
+                    ->mixedCase()
+                    ->letters()
+                    ->numbers()
+                    ->symbols()
+                    ->uncompromised()
+                : null,
         );
     }
 }
