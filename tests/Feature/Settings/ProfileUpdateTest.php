@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\User;
 
 test('profile page is displayed', function () {
@@ -105,7 +106,7 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    expect($user->fresh()?->trashed())->toBeTrue();
 });
 
 test('correct password must be provided to delete account', function () {
@@ -122,5 +123,23 @@ test('correct password must be provided to delete account', function () {
         ->assertSessionHasErrors('password')
         ->assertRedirect(route('profile.edit'));
 
+    expect($user->fresh())->not->toBeNull();
+});
+
+test('demo users cannot delete their account', function () {
+    $user = User::factory()->create(['role' => UserRole::Demo]);
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ])
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHas(
+            'inertia.flash_data.toast.message',
+            'Demo accounts are read-only. You cannot upload images, save changes, or delete your account.',
+        );
+
+    $this->assertAuthenticatedAs($user);
     expect($user->fresh())->not->toBeNull();
 });

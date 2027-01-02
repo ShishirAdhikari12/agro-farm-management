@@ -23,7 +23,7 @@ class EnsureDemoIsReadOnly
             && $user->isDemo()
             && ! $request->routeIs('logout')
             && ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
-            $message = 'Demo accounts are read-only. You cannot upload images or save changes.';
+            $message = 'Demo accounts are read-only. You cannot upload images, save changes, or delete your account.';
 
             if ($request->expectsJson()) {
                 return response()->json(['message' => $message], Response::HTTP_FORBIDDEN);

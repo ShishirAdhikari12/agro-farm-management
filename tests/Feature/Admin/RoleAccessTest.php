@@ -198,7 +198,7 @@ test('demo users can browse but cannot save changes and receive a warning', func
         ->assertRedirect(route('admin.products.edit', $product))
         ->assertSessionHas(
             'inertia.flash_data.toast.message',
-            'Demo accounts are read-only. You cannot upload images or save changes.',
+            'Demo accounts are read-only. You cannot upload images, save changes, or delete your account.',
         );
 
     $this->assertDatabaseHas('products', [
@@ -235,7 +235,7 @@ test('demo users cannot upload article images through JSON endpoints', function 
         ])
         ->assertForbidden()
         ->assertJson([
-            'message' => 'Demo accounts are read-only. You cannot upload images or save changes.',
+            'message' => 'Demo accounts are read-only. You cannot upload images, save changes, or delete your account.',
         ]);
 
     expect($post->fresh()->getMedia('content_images'))->toHaveCount(0);
