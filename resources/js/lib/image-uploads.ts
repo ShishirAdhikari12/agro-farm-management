@@ -104,6 +104,7 @@ export async function uploadImage(
     purpose: ImageUploadPurpose,
     onProcessing: () => void,
     targetId?: number,
+    signal?: AbortSignal,
 ): Promise<{
     id: string;
     url: string | null;
@@ -129,6 +130,7 @@ export async function uploadImage(
     const uploadResponse = await fetch('/admin/image-uploads', {
         method: 'POST',
         credentials: 'same-origin',
+        signal,
         headers: {
             Accept: 'application/json',
             'X-CSRF-TOKEN': csrfToken,
@@ -158,20 +160,35 @@ export async function uploadImage(
 
     onProcessing();
 
-    for (let attempt = 0; attempt < 120; attempt += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 750));
-
-        const statusResponse = await fetch(
-            `/admin/image-uploads/${encodeURIComponent(uploadBody.id)}`,
-            {
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
-            },
+    let pollingDelay = 750;
+    while (true) {
+        await new Promise((resolve) =>
+            window.setTimeout(resolve, pollingDelay),
         );
+
+        let statusResponse: Response;
+        try {
+            statusResponse = await fetch(
+                `/admin/image-uploads/${encodeURIComponent(uploadBody.id)}`,
+                {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                    signal,
+                },
+            );
+        } catch (error) {
+            if (signal?.aborted) {
+                throw error;
+            }
+
+            pollingDelay = Math.min(pollingDelay * 1.5, 5000);
+            continue;
+        }
 
         if (!statusResponse.ok) {
             if (statusResponse.status >= 500) {
-                throw new Error(SERVER_ERROR_MESSAGE);
+                pollingDelay = Math.min(pollingDelay * 1.5, 5000);
+                continue;
             }
 
             const body = await responseJson(statusResponse);
@@ -201,9 +218,7 @@ export async function uploadImage(
                 statusBody.error ?? 'Image processing failed. Try again.',
             );
         }
-    }
 
-    throw new Error(
-        'Image processing is taking too long. Remove this image and try again.',
-    );
+        pollingDelay = Math.min(pollingDelay * 1.5, 5000);
+    }
 }

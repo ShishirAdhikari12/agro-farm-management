@@ -168,10 +168,17 @@ class ProcessTemporaryImageUpload implements ShouldQueue
             return;
         }
 
-        $upload->update([
-            'status' => 'failed',
-            'error_message' => 'Image processing or upload failed. Try again.',
-        ]);
+        $markedFailed = TemporaryImageUpload::query()
+            ->whereKey($upload->id)
+            ->where('status', 'processing')
+            ->update([
+                'status' => 'failed',
+                'error_message' => 'Image processing or upload failed. Try again.',
+            ]);
+
+        if ($markedFailed === 0) {
+            return;
+        }
 
         Storage::disk('local')->delete($upload->source_path);
 

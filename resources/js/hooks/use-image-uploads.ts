@@ -18,9 +18,12 @@ export function useImageUploads(
 ) {
     const [items, setItems] = useState<ImageUploadItem[]>([]);
     const previewUrls = useRef(new Set<string>());
+    const uploadRequests = useRef(new Map<string, AbortController>());
 
     useEffect(
         () => () => {
+            uploadRequests.current.forEach((controller) => controller.abort());
+            uploadRequests.current.clear();
             previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
             previewUrls.current.clear();
         },
@@ -36,6 +39,10 @@ export function useImageUploads(
     }
 
     function startUpload(item: ImageUploadItem) {
+        uploadRequests.current.get(item.key)?.abort();
+        const controller = new AbortController();
+        uploadRequests.current.set(item.key, controller);
+
         updateItem(item.key, {
             status: 'uploading',
             error: null,
@@ -48,6 +55,7 @@ export function useImageUploads(
             purpose,
             () => updateItem(item.key, { status: 'processing' }),
             targetId,
+            controller.signal,
         )
             .then(({ id, url, attachedImageId }) => {
                 updateItem(item.key, {
@@ -58,6 +66,10 @@ export function useImageUploads(
                 });
             })
             .catch((error: unknown) => {
+                if (controller.signal.aborted) {
+                    return;
+                }
+
                 updateItem(item.key, {
                     status: 'error',
                     error:
@@ -65,6 +77,11 @@ export function useImageUploads(
                             ? error.message
                             : 'Image upload failed. Try again.',
                 });
+            })
+            .finally(() => {
+                if (uploadRequests.current.get(item.key) === controller) {
+                    uploadRequests.current.delete(item.key);
+                }
             });
     }
 
@@ -102,6 +119,8 @@ export function useImageUploads(
     }
 
     function removeItem(key: string) {
+        uploadRequests.current.get(key)?.abort();
+        uploadRequests.current.delete(key);
         setItems((current) => {
             const item = current.find((candidate) => candidate.key === key);
             if (item) {
@@ -114,6 +133,8 @@ export function useImageUploads(
     }
 
     function clear() {
+        uploadRequests.current.forEach((controller) => controller.abort());
+        uploadRequests.current.clear();
         items.forEach((item) => {
             URL.revokeObjectURL(item.previewUrl);
             previewUrls.current.delete(item.previewUrl);

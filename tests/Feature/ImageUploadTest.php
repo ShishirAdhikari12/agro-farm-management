@@ -83,6 +83,30 @@ test('a product image is attached after processing without saving the product fo
         ]);
 });
 
+test('a late queue failure does not mark an attached product image as failed', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $product = Product::factory()->create();
+    $response = $this->actingAs($user)
+        ->postJson(route('admin.image-uploads.store'), [
+            'purpose' => 'product',
+            'target_id' => $product->id,
+            'image' => UploadedFile::fake()->image('product-photo.jpg'),
+        ])
+        ->assertAccepted();
+
+    $upload = TemporaryImageUpload::query()->findOrFail($response->json('id'));
+    $job = new ProcessTemporaryImageUpload($upload->id);
+    $job->handle();
+    $job->failed(new RuntimeException('Cleanup failed after attachment.'));
+
+    expect($upload->refresh()->status)->toBe('ready')
+        ->and($product->images()->count())->toBe(1);
+});
+
 test('a livestock image is attached after processing without saving the livestock form', function () {
     Storage::fake('local');
     Storage::fake('s3');

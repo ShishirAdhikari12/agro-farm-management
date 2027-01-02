@@ -546,34 +546,35 @@ export default function Form({
                                         )
                                     }
                                 />
-                                {livestock && (
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        size="sm"
-                                        className=' my-1 '
-                                        disabled={
-                                            deletingAllImages ||
-                                            imageGalleryItems.length === 0
-                                        }
-                                        onClick={deleteAllImages}
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {livestock && (
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="sm"
+                                            disabled={
+                                                deletingAllImages ||
+                                                imageGalleryItems.length === 0
+                                            }
+                                            onClick={deleteAllImages}
+                                        >
+                                            <Trash2 aria-hidden="true" />
+                                            {deletingAllImages
+                                                ? 'Deleting images...'
+                                                : 'Delete all images'}
+                                        </Button>
+                                    )}
+                                    <Label
+                                        htmlFor="images"
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
                                     >
-                                        <Trash2 aria-hidden="true" />
-                                        {deletingAllImages
-                                            ? 'Deleting images...'
-                                            : 'Delete all images'}
-                                    </Button>
-                                )}
-                                <Label
-                                    htmlFor="images"
-                                    className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-                                >
-                                    <ImagePlus
-                                        aria-hidden="true"
-                                        className="size-4"
-                                    />
-                                    Add images
-                                </Label>
+                                        <ImagePlus
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        Add images
+                                    </Label>
+                                </div>
                                 <Input
                                     id="images"
                                     className="sr-only"
