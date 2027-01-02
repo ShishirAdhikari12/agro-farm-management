@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
+import ImageUploadStatusBadge from '@/components/ImageUploadStatusBadge';
 import Image from '@/components/ui/Image';
 import { Button } from '@/components/ui/button';
 
@@ -126,26 +127,17 @@ export default function SortableImageGallery({
                                     )
                                 }
                             />
+                            <ImageUploadStatusBadge
+                                status={item.status}
+                                onRetry={
+                                    item.status === 'error' && onRetry
+                                        ? () => onRetry(item.token)
+                                        : undefined
+                                }
+                            />
                             {index === 0 && (
-                                <span className="absolute top-1 left-1 rounded bg-popover/90 px-1 text-[10px] font-medium text-popover-foreground">
+                                <span className="absolute top-2 right-2 rounded-md bg-popover/90 px-2 py-1 text-xs font-semibold text-popover-foreground shadow-sm">
                                     Primary
-                                </span>
-                            )}
-                            {(item.status === 'uploading' ||
-                                item.status === 'processing' ||
-                                item.status === 'error') && (
-                                <span
-                                    className={`absolute top-1 right-1 rounded px-1 text-[10px] font-semibold ${
-                                        item.status === 'error'
-                                            ? 'bg-destructive text-destructive-foreground'
-                                            : 'bg-popover/90 text-popover-foreground'
-                                    }`}
-                                >
-                                    {item.status === 'uploading'
-                                        ? 'Uploading'
-                                        : item.status === 'processing'
-                                          ? 'Processing'
-                                          : 'Failed'}
                                 </span>
                             )}
                             <div className="absolute inset-x-1 bottom-1 flex justify-center gap-1">
@@ -212,17 +204,6 @@ export default function SortableImageGallery({
                             <p className="text-xs break-words text-destructive">
                                 {item.alt}: {item.error}
                             </p>
-                        )}
-                        {item.status === 'error' && onRetry && (
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className="border-destructive text-destructive"
-                                onClick={() => onRetry(item.token)}
-                            >
-                                Retry upload
-                            </Button>
                         )}
                     </div>
                 );

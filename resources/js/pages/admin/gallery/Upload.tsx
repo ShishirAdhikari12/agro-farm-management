@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Images } from 'lucide-react';
 import Heading from '@/components/heading';
+import ImageUploadStatusBadge from '@/components/ImageUploadStatusBadge';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -146,15 +147,28 @@ export default function Upload() {
                         </CardHeader>
                         <CardContent className="grid gap-4">
                             {imagePreview ? (
-                                <img
-                                    src={imagePreview}
-                                    alt="Selected gallery image preview"
-                                    className={`aspect-[4/3] w-full rounded-lg border object-cover ${
-                                        selectedImage?.status === 'error'
-                                            ? 'border-destructive ring-2 ring-destructive/30'
-                                            : 'border-border'
-                                    }`}
-                                />
+                                <div className="relative">
+                                    <img
+                                        src={imagePreview}
+                                        alt="Selected gallery image preview"
+                                        className={`aspect-[4/3] w-full rounded-lg border object-cover ${
+                                            selectedImage?.status === 'error'
+                                                ? 'border-destructive ring-2 ring-destructive/30'
+                                                : 'border-border'
+                                        }`}
+                                    />
+                                    <ImageUploadStatusBadge
+                                        status={selectedImage?.status}
+                                        onRetry={
+                                            selectedImage?.status === 'error'
+                                                ? () =>
+                                                      imageUploads.retry(
+                                                          selectedImage.key,
+                                                      )
+                                                : undefined
+                                        }
+                                    />
+                                </div>
                             ) : (
                                 <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed border-border bg-muted">
                                     <Images
@@ -197,26 +211,11 @@ export default function Upload() {
                                                 : 'text-muted-foreground'
                                         }`}
                                     >
-                                        {selectedImage.file.name}:{' '}
-                                        {selectedImage.status}
+                                        {selectedImage.file.name}
                                         {selectedImage.error
                                             ? ` — ${selectedImage.error}`
                                             : ''}
                                     </p>
-                                )}
-                                {selectedImage?.status === 'error' && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="w-fit border-destructive text-destructive"
-                                        onClick={() =>
-                                            imageUploads.retry(
-                                                selectedImage.key,
-                                            )
-                                        }
-                                    >
-                                        Retry upload
-                                    </Button>
                                 )}
                             </div>
                         </CardContent>

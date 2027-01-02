@@ -2,6 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import type { SiteSetting } from '@/types/site-settings';
 import siteSettingsRoutes from '@/routes/admin/siteSettingsRoutes';
 import Heading from '@/components/heading';
+import ImageUploadStatusBadge from '@/components/ImageUploadStatusBadge';
 import InputError from '@/components/input-error';
 import {
     Card,
@@ -118,43 +119,41 @@ function ImageUploadField({
             <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-medium">Preview</p>
-                    <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
-                        {file
-                            ? file.status === 'error'
-                                ? 'Upload failed'
-                                : file.status === 'ready'
-                                  ? 'Ready'
-                                  : file.status === 'processing'
-                                    ? 'Processing'
-                                    : 'Uploading'
-                            : currentImage
-                              ? 'Current image'
-                              : 'No image'}
-                    </span>
+                    {!file && (
+                        <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
+                            {currentImage ? 'Current image' : 'No image'}
+                        </span>
+                    )}
                 </div>
-                <Image
-                    src={previewSource}
-                    alt={alt}
-                    className={`mx-auto overflow-hidden rounded-lg border ${
-                        file?.status === 'error'
-                            ? 'border-destructive ring-2 ring-destructive/30'
-                            : 'border-border'
-                    } bg-background ${previewClassName}`}
-                    fallback={
-                        <div
-                            className={`flex items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background px-3 text-center text-sm text-muted-foreground ${previewClassName}`}
-                        >
-                            <ImagePlus
-                                aria-hidden="true"
-                                className="size-5 shrink-0"
-                            />
-                            <span>No image uploaded</span>
-                        </div>
-                    }
-                    imgProps={{
-                        className: `h-full w-full object-${objectFit}`,
-                    }}
-                />
+                <div className={`relative mx-auto ${previewClassName}`}>
+                    <Image
+                        src={previewSource}
+                        alt={alt}
+                        className={`h-full w-full overflow-hidden rounded-lg border ${
+                            file?.status === 'error'
+                                ? 'border-destructive ring-2 ring-destructive/30'
+                                : 'border-border'
+                        } bg-background`}
+                        fallback={
+                            <div
+                                className={`flex h-full w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background px-3 text-center text-sm text-muted-foreground`}
+                            >
+                                <ImagePlus
+                                    aria-hidden="true"
+                                    className="size-5 shrink-0"
+                                />
+                                <span>No image uploaded</span>
+                            </div>
+                        }
+                        imgProps={{
+                            className: `h-full w-full object-${objectFit}`,
+                        }}
+                    />
+                    <ImageUploadStatusBadge
+                        status={file?.status}
+                        onRetry={file?.status === 'error' ? onRetry : undefined}
+                    />
+                </div>
             </div>
 
             <div className="flex min-w-0 flex-col justify-center gap-4">
@@ -221,20 +220,9 @@ function ImageUploadField({
                                 : 'text-muted-foreground'
                         }`}
                     >
-                        {file.file.name}: {file.status}
+                        {file.file.name}
                         {file.error ? ` — ${file.error}` : ''}
                     </p>
-                )}
-                {file?.status === 'error' && (
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="w-fit border-destructive text-destructive"
-                        onClick={onRetry}
-                    >
-                        Retry upload
-                    </Button>
                 )}
 
                 <ImageSourceToggle

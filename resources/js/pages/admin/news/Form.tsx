@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import ImageUploadStatusBadge from '@/components/ImageUploadStatusBadge';
 import InputError from '@/components/input-error';
 import MarkdownEditor from '@/components/admin/MarkdownEditor';
 import SeoFields from '@/components/admin/SeoFields';
@@ -445,15 +446,30 @@ export default function Form({ post }: Props) {
                             </CardHeader>
                             <CardContent className="grid gap-4">
                                 {displayedImage && (
-                                    <img
-                                        src={displayedImage}
-                                        alt="Featured image preview"
-                                        className={`aspect-video w-full rounded-lg border object-cover ${
-                                            selectedImage?.status === 'error'
-                                                ? 'border-destructive ring-2 ring-destructive/30'
-                                                : 'border-border'
-                                        }`}
-                                    />
+                                    <div className="relative">
+                                        <img
+                                            src={displayedImage}
+                                            alt="Featured image preview"
+                                            className={`aspect-video w-full rounded-lg border object-cover ${
+                                                selectedImage?.status ===
+                                                'error'
+                                                    ? 'border-destructive ring-2 ring-destructive/30'
+                                                    : 'border-border'
+                                            }`}
+                                        />
+                                        <ImageUploadStatusBadge
+                                            status={selectedImage?.status}
+                                            onRetry={
+                                                selectedImage?.status ===
+                                                'error'
+                                                    ? () =>
+                                                          imageUploads.retry(
+                                                              selectedImage.key,
+                                                          )
+                                                    : undefined
+                                            }
+                                        />
+                                    </div>
                                 )}
                                 {selectedImage && (
                                     <div
@@ -464,35 +480,10 @@ export default function Form({ post }: Props) {
                                         }`}
                                     >
                                         <p className="font-medium">
-                                            {selectedImage.file.name} —{' '}
-                                            {selectedImage.status ===
-                                            'uploading'
-                                                ? 'Uploading'
-                                                : selectedImage.status ===
-                                                    'processing'
-                                                  ? 'Processing'
-                                                  : selectedImage.status ===
-                                                      'ready'
-                                                    ? 'Ready'
-                                                    : 'Upload failed'}
+                                            {selectedImage.file.name}
                                         </p>
                                         {selectedImage.error && (
                                             <p>{selectedImage.error}</p>
-                                        )}
-                                        {selectedImage.status === 'error' && (
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                className="mt-2 border-destructive text-destructive"
-                                                onClick={() =>
-                                                    imageUploads.retry(
-                                                        selectedImage.key,
-                                                    )
-                                                }
-                                            >
-                                                Retry upload
-                                            </Button>
                                         )}
                                     </div>
                                 )}

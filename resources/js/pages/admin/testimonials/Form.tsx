@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import ImageUploadStatusBadge from '@/components/ImageUploadStatusBadge';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -210,15 +211,28 @@ export default function Form({ testimonial }: Props) {
                         </CardHeader>
                         <CardContent className="grid gap-4">
                             {displayedPhoto && (
-                                <img
-                                    src={displayedPhoto}
-                                    alt="Customer photo preview"
-                                    className={`size-24 rounded-full border object-cover ${
-                                        selectedPhoto?.status === 'error'
-                                            ? 'border-destructive ring-2 ring-destructive/30'
-                                            : 'border-border'
-                                    }`}
-                                />
+                                <div className="relative size-32">
+                                    <img
+                                        src={displayedPhoto}
+                                        alt="Customer photo preview"
+                                        className={`size-full rounded-full border object-cover ${
+                                            selectedPhoto?.status === 'error'
+                                                ? 'border-destructive ring-2 ring-destructive/30'
+                                                : 'border-border'
+                                        }`}
+                                    />
+                                    <ImageUploadStatusBadge
+                                        status={selectedPhoto?.status}
+                                        onRetry={
+                                            selectedPhoto?.status === 'error'
+                                                ? () =>
+                                                      photoUploads.retry(
+                                                          selectedPhoto.key,
+                                                      )
+                                                : undefined
+                                        }
+                                    />
+                                </div>
                             )}
                             <div className="grid gap-2">
                                 <Label htmlFor="photo">Photo</Label>
@@ -257,27 +271,11 @@ export default function Form({ testimonial }: Props) {
                                                 : 'text-muted-foreground'
                                         }`}
                                     >
-                                        {selectedPhoto.file.name}:{' '}
-                                        {selectedPhoto.status}
+                                        {selectedPhoto.file.name}
                                         {selectedPhoto.error
                                             ? ` — ${selectedPhoto.error}`
                                             : ''}
                                     </p>
-                                )}
-                                {selectedPhoto?.status === 'error' && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        className="w-fit border-destructive text-destructive"
-                                        onClick={() =>
-                                            photoUploads.retry(
-                                                selectedPhoto.key,
-                                            )
-                                        }
-                                    >
-                                        Retry upload
-                                    </Button>
                                 )}
                             </div>
                             {testimonial?.photo_url && (
