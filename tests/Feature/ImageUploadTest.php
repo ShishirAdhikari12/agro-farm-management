@@ -1,10 +1,12 @@
 <?php
 
 use App\Jobs\ProcessTemporaryImageUpload;
+use App\Jobs\PruneTemporaryImageUpload;
 use App\Models\Livestock;
 use App\Models\Product;
 use App\Models\TemporaryImageUpload;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -44,6 +46,25 @@ test('image processing is queued and only optimized webp data is staged in s3', 
 
     Storage::disk('local')->assertMissing($upload->source_path);
     expect(Storage::disk('s3')->allFiles())->toBe([$optimizedPath]);
+});
+
+test('local image processing jobs use a queue isolated from remote workers', function () {
+    app()->detectEnvironment(fn (): string => 'local');
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    Storage::fake('local');
+    Storage::fake('s3');
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $this->actingAs($user)
+        ->postJson(route('admin.image-uploads.store'), [
+            'purpose' => 'gallery',
+            'image' => UploadedFile::fake()->image('local-photo.jpg'),
+        ])
+        ->assertAccepted();
+
+    Queue::assertPushedOn('image-processing-local', ProcessTemporaryImageUpload::class);
+    Queue::assertPushedOn('image-processing-local', PruneTemporaryImageUpload::class);
 });
 
 test('a product image is attached after processing without saving the product form', function () {

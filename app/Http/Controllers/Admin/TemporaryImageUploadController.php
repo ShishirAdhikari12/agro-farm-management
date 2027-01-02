@@ -32,6 +32,9 @@ class TemporaryImageUploadController extends Controller
 
         $expiresAt = now()->addDay();
         $userId = $request->user()->getKey();
+        $processingQueue = app()->environment('local')
+            ? 'image-processing-local'
+            : 'image-processing';
 
         try {
             $upload = DB::transaction(function () use ($data, $expiresAt, $id, $image, $sourcePath, $targetId, $userId): TemporaryImageUpload {
@@ -58,10 +61,10 @@ class TemporaryImageUploadController extends Controller
 
             ProcessTemporaryImageUpload::dispatch($upload->id)
                 ->onConnection('database')
-                ->onQueue('image-processing');
+                ->onQueue($processingQueue);
             PruneTemporaryImageUpload::dispatch($upload->id)
                 ->onConnection('database')
-                ->onQueue('image-processing')
+                ->onQueue($processingQueue)
                 ->delay($expiresAt);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($sourcePath);

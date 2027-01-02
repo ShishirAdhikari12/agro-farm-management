@@ -130,7 +130,7 @@ php artisan key:generate
 php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
 ```
 
-For local development, run `php artisan queue:work database --queue=image-processing,default` alongside the app so image uploads and media conversions finish. The Docker startup script starts this worker automatically.
+For local development, run `php artisan queue:work database --queue=image-processing-local,default` alongside the app so image uploads and media conversions finish. Local uploads use a separate queue so a worker on another host cannot pick up files staged on the local filesystem. The Docker startup script starts the production `image-processing` worker automatically.
 
 ### Configuration
 
