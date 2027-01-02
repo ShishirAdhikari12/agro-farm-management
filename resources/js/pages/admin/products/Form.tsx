@@ -409,6 +409,7 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                                         <Button
                                             type="button"
                                             variant="destructive"
+                                            className=' my-1 '
                                             size="sm"
                                             disabled={
                                                 deletingAllImages ||

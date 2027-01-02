@@ -551,6 +551,7 @@ export default function Form({
                                         type="button"
                                         variant="destructive"
                                         size="sm"
+                                        className=' my-1 '
                                         disabled={
                                             deletingAllImages ||
                                             imageGalleryItems.length === 0
