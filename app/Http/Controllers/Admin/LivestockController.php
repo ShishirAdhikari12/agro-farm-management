@@ -7,17 +7,15 @@ use App\Http\Requests\SaveLivestockRequest;
 use App\Models\Livestock;
 use App\Models\LivestockCategory;
 use App\Models\LivestockImage;
+use App\Models\User;
+use App\Services\TemporaryImageUploadService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
-use Spatie\Image\Enums\Fit;
-use Spatie\Image\Image as ImageProcessor;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -111,20 +109,27 @@ class LivestockController extends Controller
         ]);
     }
 
-    public function store(SaveLivestockRequest $request): RedirectResponse
-    {
+    public function store(
+        SaveLivestockRequest $request,
+        TemporaryImageUploadService $uploads,
+    ): RedirectResponse {
         $data = $request->validated();
-        $uploads = $data['images'] ?? [];
+        $uploadIds = $data['image_uploads'] ?? [];
         $imageOrder = $data['image_order'] ?? null;
-        unset($data['images'], $data['image_order']);
+        unset($data['image_uploads'], $data['image_order']);
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+        $uploads->readyUploads($uploadIds, $user, 'livestock');
         if ($imageOrder !== null) {
-            $this->validateImageOrder([], $uploads, $imageOrder);
+            $this->validateImageOrder([], $uploadIds, $imageOrder);
         }
         $data['featured'] = $request->boolean('featured');
         $data['published_at'] = $data['status'] === 'published' ? now() : null;
 
         $livestock = DB::transaction(fn (): Livestock => Livestock::create($data));
-        $this->storeImages($livestock, $uploads, $imageOrder);
+        $this->storeImages($livestock, $uploadIds, $request, $uploads, $imageOrder);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -168,8 +173,11 @@ class LivestockController extends Controller
         ]);
     }
 
-    public function update(SaveLivestockRequest $request, Livestock $livestock): RedirectResponse
-    {
+    public function update(
+        SaveLivestockRequest $request,
+        Livestock $livestock,
+        TemporaryImageUploadService $uploads,
+    ): RedirectResponse {
         $data = $request->validated();
 
         if ($request->user()->isEditor()) {
@@ -183,13 +191,18 @@ class LivestockController extends Controller
             return to_route('admin.livestock.edit', $livestock);
         }
 
-        $uploads = $data['images'] ?? [];
+        $uploadIds = $data['image_uploads'] ?? [];
         $imageOrder = $data['image_order'] ?? null;
-        unset($data['images'], $data['image_order']);
+        unset($data['image_uploads'], $data['image_order']);
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+        $uploads->readyUploads($uploadIds, $user, 'livestock');
         if ($imageOrder !== null) {
             $this->validateImageOrder(
                 $livestock->images()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
-                $uploads,
+                $uploadIds,
                 $imageOrder,
             );
         }
@@ -199,7 +212,7 @@ class LivestockController extends Controller
             : null;
 
         DB::transaction(fn (): bool => $livestock->update($data));
-        $this->storeImages($livestock, $uploads, $imageOrder);
+        $this->storeImages($livestock, $uploadIds, $request, $uploads, $imageOrder);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -240,12 +253,14 @@ class LivestockController extends Controller
     }
 
     /**
-     * @param  array<int, UploadedFile>  $uploads
+     * @param  list<string>  $uploadIds
      * @param  array<int, string>|null  $imageOrder
      */
     private function storeImages(
         Livestock $livestock,
-        array $uploads,
+        array $uploadIds,
+        SaveLivestockRequest $request,
+        TemporaryImageUploadService $uploads,
         ?array $imageOrder = null,
     ): void {
         if ($imageOrder === null) {
@@ -254,8 +269,8 @@ class LivestockController extends Controller
                 ->map(fn (LivestockImage $image): string => 'existing:'.$image->id)
                 ->all();
 
-            foreach (array_keys($uploads) as $uploadIndex) {
-                $imageOrder[] = 'upload:'.$uploadIndex;
+            foreach ($uploadIds as $uploadId) {
+                $imageOrder[] = 'upload:'.$uploadId;
             }
         }
 
@@ -270,48 +285,53 @@ class LivestockController extends Controller
                 continue;
             }
 
-            $upload = $uploads[(int) $identifier] ?? null;
-            if (! $upload instanceof UploadedFile) {
+            $user = $request->user();
+            if (! in_array($identifier, $uploadIds, true) || ! $user instanceof User) {
                 throw ValidationException::withMessages([
                     'image_order' => 'The image order does not match the selected images.',
                 ]);
             }
 
-            $this->storeImage($livestock, $upload, $sortOrder);
+            $this->storeImage(
+                $livestock,
+                $identifier,
+                $sortOrder,
+                $user,
+                $uploads,
+            );
         }
     }
 
     /**
      * @param  array<int, int>  $existingImageIds
-     * @param  array<int, UploadedFile>  $uploads
+     * @param  list<string>  $uploadIds
      * @param  array<int, string>  $imageOrder
      */
     private function validateImageOrder(
         array $existingImageIds,
-        array $uploads,
+        array $uploadIds,
         array $imageOrder,
     ): void {
         $orderedExistingImageIds = [];
-        $orderedUploadIndices = [];
+        $orderedUploadIds = [];
 
         foreach ($imageOrder as $imageKey) {
             [$type, $identifier] = explode(':', $imageKey, 2);
             if ($type === 'existing') {
                 $orderedExistingImageIds[] = (int) $identifier;
-            } else {
-                $orderedUploadIndices[] = (int) $identifier;
+            } elseif ($type === 'upload') {
+                $orderedUploadIds[] = $identifier;
             }
         }
 
-        $expectedUploadIndices = array_map('intval', array_keys($uploads));
         sort($existingImageIds, SORT_NUMERIC);
         sort($orderedExistingImageIds, SORT_NUMERIC);
-        sort($expectedUploadIndices, SORT_NUMERIC);
-        sort($orderedUploadIndices, SORT_NUMERIC);
+        sort($uploadIds, SORT_STRING);
+        sort($orderedUploadIds, SORT_STRING);
 
         if (
             $existingImageIds !== $orderedExistingImageIds
-            || $expectedUploadIndices !== $orderedUploadIndices
+            || $uploadIds !== $orderedUploadIds
         ) {
             throw ValidationException::withMessages([
                 'image_order' => 'The image order does not match the current images.',
@@ -321,49 +341,23 @@ class LivestockController extends Controller
 
     private function storeImage(
         Livestock $livestock,
-        UploadedFile $upload,
+        string $uploadId,
         int $sortOrder,
+        User $user,
+        TemporaryImageUploadService $uploads,
     ): void {
-        $temporaryPath = tempnam(sys_get_temp_dir(), 'livestock-image-');
-
-        if ($temporaryPath === false) {
-            throw new RuntimeException('Unable to create a temporary file for livestock image optimization.');
-        }
-
-        $optimizedPath = $temporaryPath.'.webp';
-        $livestockImage = null;
-
+        $livestockImage = $livestock->images()->create([
+            'image_path' => '',
+            'alt_text' => $livestock->name,
+            'sort_order' => $sortOrder,
+        ]);
         try {
-            ImageProcessor::load($upload->getPathname())
-                ->fit(Fit::Max, 1600, 1200)
-                ->format('webp')
-                ->quality(82)
-                ->save($optimizedPath);
-
-            $livestockImage = $livestock->images()->create([
-                'image_path' => '',
-                'alt_text' => $livestock->name,
-                'sort_order' => $sortOrder,
-            ]);
-
-            $media = $livestockImage
-                ->addMedia($optimizedPath)
-                ->usingFileName('medium.webp')
-                ->toMediaCollection('images');
-
+            $media = $uploads->attach($uploadId, $user, 'livestock', $livestockImage, 'images', 'medium.webp');
             $livestockImage->update(['image_path' => $media->getPathRelativeToRoot()]);
         } catch (Throwable $exception) {
-            $livestockImage?->delete();
+            $livestockImage->delete();
 
             throw $exception;
-        } finally {
-            if (file_exists($temporaryPath)) {
-                unlink($temporaryPath);
-            }
-
-            if (file_exists($optimizedPath)) {
-                unlink($optimizedPath);
-            }
         }
     }
 

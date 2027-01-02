@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\LivestockCategoryController;
 use App\Http\Controllers\Admin\LivestockController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\TemporaryImageUploadController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VisitBookingController;
@@ -76,6 +77,13 @@ Route::prefix('admin')
     ->middleware(['auth', 'verified', 'role:admin,staff,editor,demo'])
     ->name('admin.')
     ->group(function () {
+        Route::middleware('role:admin,staff,editor,demo')->group(function () {
+            Route::post('image-uploads', [TemporaryImageUploadController::class, 'store'])
+                ->name('image-uploads.store');
+            Route::get('image-uploads/{temporaryImageUpload}', [TemporaryImageUploadController::class, 'show'])
+                ->name('image-uploads.show');
+        });
+
         Route::get('/', [DashboardController::class, 'index'])
             ->name('dashboard');
         Route::middleware('role:admin,staff,demo')->group(function () {

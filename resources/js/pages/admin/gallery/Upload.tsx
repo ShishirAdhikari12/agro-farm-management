@@ -1,6 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Images } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -15,33 +14,38 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import galleryRoutes from '@/routes/admin/gallery';
+import { useImageUploads } from '@/hooks/use-image-uploads';
 
 export default function Upload() {
-    const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const imageUploads = useImageUploads('gallery');
     const form = useForm({
         title: '',
         description: '',
         category: 'Farm landscape',
-        image: null as File | null,
+        image_upload_id: null as string | null,
     });
 
-    useEffect(() => {
-        if (!form.data.image) {
-            setImagePreview(null);
+    function submit(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (imageUploads.hasPending || imageUploads.hasErrors) {
+            return;
+        }
+        if (imageUploads.readyIds.length === 0) {
+            form.setError('image_upload_id', 'Choose an image to upload.');
 
             return;
         }
 
-        const preview = URL.createObjectURL(form.data.image);
-        setImagePreview(preview);
-
-        return () => URL.revokeObjectURL(preview);
-    }, [form.data.image]);
-
-    function submit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            image_upload_id: imageUploads.readyIds[0],
+        }));
         form.post(galleryRoutes.uploads.store().url, { forceFormData: true });
     }
+
+    const selectedImage = imageUploads.items[0];
+    const imagePreview =
+        selectedImage?.processedUrl ?? selectedImage?.previewUrl;
 
     return (
         <>
@@ -68,8 +72,8 @@ export default function Upload() {
                         <CardHeader>
                             <CardTitle>Image details</CardTitle>
                             <CardDescription>
-                                The uploaded image is resized, converted to
-                                WebP, and stored without keeping the original.
+                                Images are resized and converted to WebP in the
+                                background as soon as they are selected.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5">
@@ -145,7 +149,11 @@ export default function Upload() {
                                 <img
                                     src={imagePreview}
                                     alt="Selected gallery image preview"
-                                    className="aspect-[4/3] w-full rounded-lg border border-border object-cover"
+                                    className={`aspect-[4/3] w-full rounded-lg border object-cover ${
+                                        selectedImage?.status === 'error'
+                                            ? 'border-destructive ring-2 ring-destructive/30'
+                                            : 'border-border'
+                                    }`}
                                 />
                             ) : (
                                 <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed border-border bg-muted">
@@ -161,15 +169,41 @@ export default function Upload() {
                                     id="image"
                                     type="file"
                                     accept="image/jpeg,image/png,image/webp"
-                                    required
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'image',
-                                            event.target.files?.[0] ?? null,
-                                        )
+                                    aria-invalid={
+                                        selectedImage?.status === 'error'
                                     }
+                                    className={
+                                        selectedImage?.status === 'error'
+                                            ? 'border-destructive focus-visible:ring-destructive/30'
+                                            : undefined
+                                    }
+                                    onChange={(event) => {
+                                        imageUploads.replace(
+                                            event.currentTarget.files?.[0] ??
+                                                null,
+                                        );
+                                        form.clearErrors('image_upload_id');
+                                        event.currentTarget.value = '';
+                                    }}
                                 />
-                                <InputError message={form.errors.image} />
+                                <InputError
+                                    message={form.errors.image_upload_id}
+                                />
+                                {selectedImage && (
+                                    <p
+                                        className={`text-sm ${
+                                            selectedImage.status === 'error'
+                                                ? 'text-destructive'
+                                                : 'text-muted-foreground'
+                                        }`}
+                                    >
+                                        {selectedImage.file.name}:{' '}
+                                        {selectedImage.status}
+                                        {selectedImage.error
+                                            ? ` — ${selectedImage.error}`
+                                            : ''}
+                                    </p>
+                                )}
                             </div>
                         </CardContent>
                     </Card>
@@ -178,7 +212,14 @@ export default function Upload() {
                         <Button asChild variant="outline">
                             <Link href={galleryRoutes.index().url}>Cancel</Link>
                         </Button>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing ||
+                                imageUploads.hasPending ||
+                                imageUploads.hasErrors
+                            }
+                        >
                             {form.processing
                                 ? 'Uploading...'
                                 : 'Add to gallery'}

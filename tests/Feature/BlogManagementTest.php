@@ -18,15 +18,24 @@ function validBlogPostData(array $overrides = []): array
         'is_pinned' => false,
         'author_name' => '',
         'external_links' => [],
-        'featured_image' => UploadedFile::fake()->image('farm.jpg', 1600, 1000)->size(500),
+        'featured_image_upload_id' => null,
     ], $overrides);
 }
 
 test('admin can publish a post with an optimized WebP featured image', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
+    $admin = User::factory()->create();
+    $this->actingAs($admin);
+    $featuredImageUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->image('farm.jpg', 1600, 1000)->size(500),
+        'news-featured',
+    );
 
-    $this->actingAs(User::factory()->create())
-        ->post(route('admin.news.store'), validBlogPostData())
+    $this->post(route('admin.news.store'), validBlogPostData([
+        'featured_image_upload_id' => $featuredImageUploadId,
+    ]))
         ->assertRedirect();
 
     $blogPost = BlogPost::query()->firstOrFail();
@@ -38,7 +47,7 @@ test('admin can publish a post with an optimized WebP featured image', function 
         ->and($media->mime_type)->toBe('image/webp')
         ->and($media->file_name)->toBe('news-image.webp');
 
-    Storage::disk('public')->assertExists($media->getPathRelativeToRoot());
+    Storage::disk('s3')->assertExists($media->getPathRelativeToRoot());
 });
 
 test('public news pages show only published posts and render safe article content', function () {
@@ -93,7 +102,7 @@ test('admin can edit a post and manage external links', function () {
             'slug' => 'updated-farm-update',
             'status' => 'draft',
             'is_pinned' => false,
-            'featured_image' => null,
+            'featured_image_upload_id' => null,
             'external_links' => [
                 ['label' => 'Farm details', 'url' => 'https://example.com/farm'],
             ],
@@ -112,11 +121,19 @@ test('admin can edit a post and manage external links', function () {
 test('admin cannot pin a fourth news post', function () {
     $admin = User::factory()->create();
     BlogPost::factory()->count(3)->published()->pinned()->create();
+    Storage::fake('local');
+    Storage::fake('s3');
+    $this->actingAs($admin);
+    $featuredImageUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->image('farm.jpg'),
+        'news-featured',
+    );
 
-    $this->actingAs($admin)
-        ->from(route('admin.news.create'))
+    $this->from(route('admin.news.create'))
         ->post(route('admin.news.store'), validBlogPostData([
             'is_pinned' => true,
+            'featured_image_upload_id' => $featuredImageUploadId,
         ]))
         ->assertRedirect(route('admin.news.create'))
         ->assertSessionHasErrors([
@@ -186,13 +203,21 @@ test('article latest-news section excludes the current post and unpublished post
 });
 
 test('admin can upload an optimized content image and delete a news post', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $admin = User::factory()->create();
     $blogPost = BlogPost::factory()->create();
 
-    $this->actingAs($admin)
+    $this->actingAs($admin);
+    $imageUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->image('content.png', 1000, 800)->size(350),
+        'news-content',
+    );
+
+    $this
         ->postJson(route('admin.news.content-images.store', $blogPost), [
-            'image' => UploadedFile::fake()->image('content.png', 1000, 800)->size(350),
+            'image_upload_id' => $imageUploadId,
         ])
         ->assertCreated()
         ->assertJsonStructure(['url']);
@@ -201,7 +226,7 @@ test('admin can upload an optimized content image and delete a news post', funct
     expect($contentImage)->not->toBeNull()
         ->and($contentImage->mime_type)->toBe('image/webp')
         ->and($contentImage->file_name)->toBe('news-image.webp');
-    Storage::disk('public')->assertExists($contentImage->getPathRelativeToRoot());
+    Storage::disk('s3')->assertExists($contentImage->getPathRelativeToRoot());
 
     $this->delete(route('admin.news.destroy', $blogPost))
         ->assertRedirect(route('admin.news.index'));

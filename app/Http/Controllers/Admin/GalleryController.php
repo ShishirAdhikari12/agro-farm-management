@@ -18,7 +18,6 @@ use App\Services\ManageGalleryItems;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -122,16 +121,21 @@ class GalleryController extends Controller
         ManageGalleryItems $manageGalleryItems,
     ): RedirectResponse {
         $data = $request->validated();
-        $image = $data['image'] ?? null;
-        unset($data['image']);
+        $uploadId = $data['image_upload_id'] ?? null;
+        unset($data['image_upload_id']);
 
-        if (! $image instanceof UploadedFile) {
+        if (! is_string($uploadId)) {
             throw ValidationException::withMessages([
-                'image' => 'Choose a valid image to upload.',
+                'image_upload_id' => 'Choose a valid image to upload.',
             ]);
         }
 
-        $galleryItem = $manageGalleryItems->storeUpload($data, $image);
+        $user = $request->user();
+        if ($user === null) {
+            abort(401);
+        }
+
+        $galleryItem = $manageGalleryItems->storeUpload($data, $uploadId, $user);
 
         Inertia::flash('toast', [
             'type' => 'success',

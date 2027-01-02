@@ -67,26 +67,22 @@ class BlogPost extends Model implements HasMedia
         $this->addMediaConversion('large')
             ->fit(Fit::Max, 1200, 1200)
             ->format('webp')
-            ->quality(82)
-            ->nonQueued();
+            ->quality(82);
 
         $this->addMediaConversion('medium')
             ->fit(Fit::Max, 800, 800)
             ->format('webp')
-            ->quality(80)
-            ->nonQueued();
+            ->quality(80);
 
         $this->addMediaConversion('small')
             ->fit(Fit::Max, 400, 400)
             ->format('webp')
-            ->quality(78)
-            ->nonQueued();
+            ->quality(78);
 
         $this->addMediaConversion('thumbnail')
             ->fit(Fit::Crop, 320, 240)
             ->format('webp')
-            ->quality(75)
-            ->nonQueued();
+            ->quality(75);
     }
 
     public function featuredImageUrl(string $conversion = 'medium'): ?string
@@ -107,7 +103,7 @@ class BlogPost extends Model implements HasMedia
             ['medium', 800],
             ['large', 1200],
         ])
-            ->map(fn(array $size): string => $media->getUrl($size[0]) . ' ' . $size[1] . 'w')
+            ->map(fn (array $size): string => $media->getUrl($size[0]).' '.$size[1].'w')
             ->implode(', ');
     }
 

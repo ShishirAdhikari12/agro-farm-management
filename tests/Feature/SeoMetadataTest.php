@@ -211,7 +211,7 @@ test('published articles expose article structured data and custom SEO fields ca
             'is_pinned' => false,
             'author_name' => '',
             'external_links' => [],
-            'featured_image' => null,
+            'featured_image_upload_id' => null,
             'seo_title' => 'Updated planting title',
             'seo_description' => 'Updated planting description.',
             'seo_keywords' => 'updated, planting',

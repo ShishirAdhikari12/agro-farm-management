@@ -45,8 +45,7 @@ class Testimonial extends Model implements HasMedia
         $this->addMediaConversion('thumbnail')
             ->fit(Fit::Max, 400, 400)
             ->format('webp')
-            ->quality(75)
-            ->nonQueued();
+            ->quality(75);
     }
 
     public function photoUrl(): ?string

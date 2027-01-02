@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\FilterTestimonialsRequest;
 use App\Http\Requests\SaveTestimonialRequest;
 use App\Models\Testimonial;
+use App\Models\User;
+use App\Services\TemporaryImageUploadService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -63,16 +65,28 @@ class TestimonialController extends Controller
         ]);
     }
 
-    public function store(SaveTestimonialRequest $request): RedirectResponse
-    {
+    public function store(
+        SaveTestimonialRequest $request,
+        TemporaryImageUploadService $uploads,
+    ): RedirectResponse {
         $data = $request->validated();
-        $photo = $data['photo'] ?? null;
-        unset($data['photo'], $data['remove_photo']);
+        $photoUploadId = $data['photo_upload_id'] ?? null;
+        unset($data['photo_upload_id'], $data['remove_photo']);
+
+        $user = $request->user();
+        if ($photoUploadId !== null) {
+            if (! is_string($photoUploadId) || ! $user instanceof User) {
+                throw ValidationException::withMessages([
+                    'photo_upload_id' => 'The customer photo upload is invalid.',
+                ]);
+            }
+
+            $uploads->readyUploads([$photoUploadId], $user, 'testimonial');
+        }
 
         $testimonial = Testimonial::create($data);
-
-        if ($photo instanceof UploadedFile) {
-            $testimonial->addMedia($photo)->toMediaCollection('customer_photo');
+        if ($photoUploadId !== null) {
+            $uploads->attach($photoUploadId, $user, 'testimonial', $testimonial, 'customer_photo');
         }
 
         Inertia::flash('toast', [
@@ -103,17 +117,31 @@ class TestimonialController extends Controller
         ]);
     }
 
-    public function update(SaveTestimonialRequest $request, Testimonial $testimonial): RedirectResponse
-    {
+    public function update(
+        SaveTestimonialRequest $request,
+        Testimonial $testimonial,
+        TemporaryImageUploadService $uploads,
+    ): RedirectResponse {
         $data = $request->validated();
-        $photo = $data['photo'] ?? null;
+        $photoUploadId = $data['photo_upload_id'] ?? null;
         $removePhoto = $request->boolean('remove_photo');
-        unset($data['photo'], $data['remove_photo']);
+        unset($data['photo_upload_id'], $data['remove_photo']);
+
+        $user = $request->user();
+        if ($photoUploadId !== null) {
+            if (! is_string($photoUploadId) || ! $user instanceof User) {
+                throw ValidationException::withMessages([
+                    'photo_upload_id' => 'The customer photo upload is invalid.',
+                ]);
+            }
+
+            $uploads->readyUploads([$photoUploadId], $user, 'testimonial');
+        }
 
         $testimonial->update($data);
 
-        if ($photo instanceof UploadedFile) {
-            $testimonial->addMedia($photo)->toMediaCollection('customer_photo');
+        if ($photoUploadId !== null) {
+            $uploads->attach($photoUploadId, $user, 'testimonial', $testimonial, 'customer_photo');
         } elseif ($removePhoto) {
             $testimonial->clearMediaCollection('customer_photo');
         }

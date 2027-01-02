@@ -1,5 +1,4 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -15,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import testimonialRoutes from '@/routes/admin/testimonials';
+import { useImageUploads } from '@/hooks/use-image-uploads';
 
 type TestimonialFormData = {
     id: number;
@@ -32,7 +32,7 @@ type Props = {
 };
 
 export default function Form({ testimonial }: Props) {
-    const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+    const photoUploads = useImageUploads('testimonial');
     const form = useForm({
         customer_name: testimonial?.customer_name ?? '',
         location: testimonial?.location ?? '',
@@ -40,25 +40,15 @@ export default function Form({ testimonial }: Props) {
         review: testimonial?.review ?? '',
         display_order: testimonial?.display_order ?? 0,
         is_active: testimonial?.is_active ?? true,
-        photo: null as File | null,
+        photo_upload_id: null as string | null,
         remove_photo: false,
     });
 
-    useEffect(() => {
-        if (!form.data.photo) {
-            setPhotoPreview(null);
-
-            return;
-        }
-
-        const preview = URL.createObjectURL(form.data.photo);
-        setPhotoPreview(preview);
-
-        return () => URL.revokeObjectURL(preview);
-    }, [form.data.photo]);
-
     function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (photoUploads.hasPending || photoUploads.hasErrors) {
+            return;
+        }
 
         const url = testimonial
             ? testimonialRoutes.update({
@@ -68,14 +58,18 @@ export default function Form({ testimonial }: Props) {
 
         form.transform((data) => ({
             ...data,
+            photo_upload_id: photoUploads.readyIds[0] ?? null,
             ...(testimonial ? { _method: 'put' } : {}),
         }));
         form.post(url, { forceFormData: true });
     }
 
+    const selectedPhoto = photoUploads.items[0];
     const displayedPhoto = form.data.remove_photo
         ? null
-        : (photoPreview ?? testimonial?.photo_url);
+        : (selectedPhoto?.processedUrl ??
+          selectedPhoto?.previewUrl ??
+          testimonial?.photo_url);
 
     return (
         <>
@@ -219,7 +213,11 @@ export default function Form({ testimonial }: Props) {
                                 <img
                                     src={displayedPhoto}
                                     alt="Customer photo preview"
-                                    className="size-24 rounded-full border border-border object-cover"
+                                    className={`size-24 rounded-full border object-cover ${
+                                        selectedPhoto?.status === 'error'
+                                            ? 'border-destructive ring-2 ring-destructive/30'
+                                            : 'border-border'
+                                    }`}
                                 />
                             )}
                             <div className="grid gap-2">
@@ -228,17 +226,44 @@ export default function Form({ testimonial }: Props) {
                                     id="photo"
                                     type="file"
                                     accept="image/jpeg,image/png,image/webp"
+                                    aria-invalid={
+                                        selectedPhoto?.status === 'error'
+                                    }
+                                    className={
+                                        selectedPhoto?.status === 'error'
+                                            ? 'border-destructive focus-visible:ring-destructive/30'
+                                            : undefined
+                                    }
                                     onChange={(event) => {
-                                        form.setData(
-                                            'photo',
-                                            event.target.files?.[0] ?? null,
-                                        );
-                                        if (event.target.files?.[0]) {
+                                        const file =
+                                            event.currentTarget.files?.[0] ??
+                                            null;
+                                        photoUploads.replace(file);
+                                        form.clearErrors('photo_upload_id');
+                                        if (file) {
                                             form.setData('remove_photo', false);
                                         }
+                                        event.currentTarget.value = '';
                                     }}
                                 />
-                                <InputError message={form.errors.photo} />
+                                <InputError
+                                    message={form.errors.photo_upload_id}
+                                />
+                                {selectedPhoto && (
+                                    <p
+                                        className={`text-sm ${
+                                            selectedPhoto.status === 'error'
+                                                ? 'text-destructive'
+                                                : 'text-muted-foreground'
+                                        }`}
+                                    >
+                                        {selectedPhoto.file.name}:{' '}
+                                        {selectedPhoto.status}
+                                        {selectedPhoto.error
+                                            ? ` — ${selectedPhoto.error}`
+                                            : ''}
+                                    </p>
+                                )}
                             </div>
                             {testimonial?.photo_url && (
                                 <div className="flex items-center gap-3">
@@ -266,7 +291,14 @@ export default function Form({ testimonial }: Props) {
                                 Cancel
                             </Link>
                         </Button>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing ||
+                                photoUploads.hasPending ||
+                                photoUploads.hasErrors
+                            }
+                        >
                             {form.processing
                                 ? 'Saving...'
                                 : testimonial

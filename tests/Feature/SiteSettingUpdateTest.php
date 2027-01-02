@@ -142,23 +142,30 @@ test('public image source uses favicon and logo extension priorities', function 
 });
 
 test('only optimized webp files are stored for uploaded site images', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
     Storage::fake('public');
 
     $user = User::factory()->create();
+    $this->actingAs($user);
     $uploads = [
         'logo' => UploadedFile::fake()->image('logo.jpg', 1000, 1000),
         'favicon' => UploadedFile::fake()->image('favicon.png', 256, 256),
         'hero_image' => UploadedFile::fake()->image('hero.jpg', 2400, 1600),
     ];
+    $uploadIds = [
+        'logo_upload_id' => stageImageForTest($this, $uploads['logo'], 'site-logo'),
+        'favicon_upload_id' => stageImageForTest($this, $uploads['favicon'], 'site-favicon'),
+        'hero_image_upload_id' => stageImageForTest($this, $uploads['hero_image'], 'site-hero'),
+    ];
 
     $this
-        ->actingAs($user)
         ->put(route('admin.siteSettingsRoutes.update'), [
             'farm_name' => 'Sirjanshil',
             'use_database_logo' => true,
             'use_database_favicon' => true,
             'use_database_hero' => true,
-            ...$uploads,
+            ...$uploadIds,
         ])
         ->assertSessionHasNoErrors();
 
@@ -193,18 +200,36 @@ test('only optimized webp files are stored for uploaded site images', function (
 });
 
 test('svg logo favicon and hero uploads are stored without raster conversion', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
     Storage::fake('public');
 
     $user = User::factory()->create();
     $svgContents = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>';
 
+    $this->actingAs($user);
+    $uploadIds = [
+        'logo_upload_id' => stageImageForTest(
+            $this,
+            UploadedFile::fake()->createWithContent('logo.svg', $svgContents),
+            'site-logo',
+        ),
+        'favicon_upload_id' => stageImageForTest(
+            $this,
+            UploadedFile::fake()->createWithContent('favicon.svg', $svgContents),
+            'site-favicon',
+        ),
+        'hero_image_upload_id' => stageImageForTest(
+            $this,
+            UploadedFile::fake()->createWithContent('hero.svg', $svgContents),
+            'site-hero',
+        ),
+    ];
+
     $this
-        ->actingAs($user)
         ->put(route('admin.siteSettingsRoutes.update'), [
             'farm_name' => 'Sirjanshil',
-            'logo' => UploadedFile::fake()->createWithContent('logo.svg', $svgContents),
-            'favicon' => UploadedFile::fake()->createWithContent('favicon.svg', $svgContents),
-            'hero_image' => UploadedFile::fake()->createWithContent('hero.svg', $svgContents),
+            ...$uploadIds,
         ])
         ->assertSessionHasNoErrors();
 
@@ -228,15 +253,22 @@ test('svg logo favicon and hero uploads are stored without raster conversion', f
 });
 
 test('ico favicons are stored without raster conversion', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
     Storage::fake('public');
 
     $user = User::factory()->create();
+    $this->actingAs($user);
+    $faviconUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->create('favicon.ico', 1, 'image/vnd.microsoft.icon'),
+        'site-favicon',
+    );
 
     $this
-        ->actingAs($user)
         ->put(route('admin.siteSettingsRoutes.update'), [
             'farm_name' => 'Sirjanshil',
-            'favicon' => UploadedFile::fake()->create('favicon.ico', 1, 'image/vnd.microsoft.icon'),
+            'favicon_upload_id' => $faviconUploadId,
         ])
         ->assertSessionHasNoErrors();
 

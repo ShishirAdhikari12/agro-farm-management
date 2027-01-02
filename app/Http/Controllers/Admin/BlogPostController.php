@@ -7,12 +7,12 @@ use App\Http\Requests\FilterBlogPostsRequest;
 use App\Http\Requests\SaveBlogPostRequest;
 use App\Http\Requests\StoreBlogContentImageRequest;
 use App\Models\BlogPost;
+use App\Models\User;
 use App\Services\SaveBlogPost;
-use App\Services\StoreOptimizedNewsImage;
+use App\Services\TemporaryImageUploadService;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -84,16 +84,17 @@ class BlogPostController extends Controller
     public function store(SaveBlogPostRequest $request, SaveBlogPost $saveBlogPost): RedirectResponse
     {
         $data = $request->validated();
-        $featuredImage = $data['featured_image'] ?? null;
-        unset($data['featured_image']);
+        $featuredImageUploadId = $data['featured_image_upload_id'] ?? null;
+        unset($data['featured_image_upload_id']);
 
-        if (! $featuredImage instanceof UploadedFile) {
+        $user = $request->user();
+        if (! is_string($featuredImageUploadId) || ! $user instanceof User) {
             throw ValidationException::withMessages([
-                'featured_image' => 'A featured image is required.',
+                'featured_image_upload_id' => 'A processed featured image is required.',
             ]);
         }
 
-        $blogPost = $saveBlogPost->store($data, $featuredImage);
+        $blogPost = $saveBlogPost->store($data, $featuredImageUploadId, $user);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -138,16 +139,21 @@ class BlogPostController extends Controller
         SaveBlogPost $saveBlogPost,
     ): RedirectResponse {
         $data = $request->validated();
-        $featuredImage = $data['featured_image'] ?? null;
-        unset($data['featured_image']);
+        $featuredImageUploadId = $data['featured_image_upload_id'] ?? null;
+        unset($data['featured_image_upload_id']);
 
-        if ($featuredImage !== null && ! $featuredImage instanceof UploadedFile) {
+        $user = $request->user();
+        if ($featuredImageUploadId !== null && (! is_string($featuredImageUploadId) || ! $user instanceof User)) {
             throw ValidationException::withMessages([
-                'featured_image' => 'The featured image upload is invalid.',
+                'featured_image_upload_id' => 'The featured image upload is invalid.',
             ]);
         }
 
-        $saveBlogPost->update($blogPost, $data, $featuredImage);
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        $saveBlogPost->update($blogPost, $data, $featuredImageUploadId, $user);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -176,11 +182,24 @@ class BlogPostController extends Controller
     public function storeContentImage(
         StoreBlogContentImageRequest $request,
         BlogPost $blogPost,
-        StoreOptimizedNewsImage $storeOptimizedNewsImage,
+        TemporaryImageUploadService $uploads,
     ): JsonResponse {
-        /** @var UploadedFile $image */
-        $image = $request->validated('image');
-        $media = $storeOptimizedNewsImage->storeContentImage($blogPost, $image);
+        $uploadId = $request->validated('image_upload_id');
+        $user = $request->user();
+        if (! is_string($uploadId) || ! $user instanceof User) {
+            throw ValidationException::withMessages([
+                'image_upload_id' => 'The image upload is invalid.',
+            ]);
+        }
+
+        $media = $uploads->attach(
+            $uploadId,
+            $user,
+            'news-content',
+            $blogPost,
+            'content_images',
+            'news-image.webp',
+        );
 
         return response()->json([
             'url' => $media->getUrl('medium'),

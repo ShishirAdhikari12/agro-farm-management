@@ -63,8 +63,15 @@ test('admin livestock can be searched and filtered by category and status', func
 });
 
 test('admin can update and soft delete livestock', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $user = User::factory()->create();
+    $this->actingAs($user);
+    $imageUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->image('livestock-parent-delete.jpg', 800, 600),
+        'livestock',
+    );
     $animal = Livestock::factory()->create([
         'name' => 'Old name',
         'slug' => 'old-name',
@@ -72,16 +79,16 @@ test('admin can update and soft delete livestock', function () {
         'published_at' => now(),
     ]);
 
-    $this->actingAs($user)
-        ->post(route('admin.livestock.update', $animal), [
-            'name' => 'Updated animal',
-            'slug' => 'updated-animal',
-            'gender' => 'male',
-            'status' => 'archived',
-            'featured' => true,
-            'images' => [UploadedFile::fake()->image('livestock-parent-delete.jpg', 800, 600)],
-            '_method' => 'put',
-        ])
+    $this->post(route('admin.livestock.update', $animal), [
+        'name' => 'Updated animal',
+        'slug' => 'updated-animal',
+        'gender' => 'male',
+        'status' => 'archived',
+        'featured' => true,
+        'image_uploads' => [$imageUploadId],
+        'image_order' => ['upload:'.$imageUploadId],
+        '_method' => 'put',
+    ])
         ->assertRedirect(route('admin.livestock.index'));
 
     $this->assertDatabaseHas('livestocks', [
@@ -102,7 +109,7 @@ test('admin can update and soft delete livestock', function () {
     $this->assertSoftDeleted('livestocks', ['id' => $animal->id]);
     $this->assertDatabaseMissing('livestock_images', ['id' => $image->id]);
     $this->assertDatabaseMissing('media', ['id' => $media->id]);
-    expect(Storage::disk('public')->allFiles())->toBe([]);
+    expect(Storage::disk('s3')->allFiles())->toBe([]);
 });
 
 test('admin can create livestock categories and remove them without orphaning category references', function () {
@@ -192,20 +199,25 @@ test('public visitors can view published livestock but not drafts', function () 
 });
 
 test('livestock images are stored as optimized medium and thumbnail webp files', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $user = User::factory()->create();
+    $this->actingAs($user);
     $uploads = [
         UploadedFile::fake()->image('farm-livestock-first.jpg', 2000, 1500),
         UploadedFile::fake()->image('farm-livestock-second.jpg', 2000, 1500),
     ];
+    $uploadIds = array_map(
+        fn (UploadedFile $upload): string => stageImageForTest($this, $upload, 'livestock'),
+        $uploads,
+    );
 
-    $this->actingAs($user)
-        ->post(route('admin.livestock.store'), [
-            'name' => 'Seasonal livestock',
-            'slug' => 'seasonal-livestock',
-            'status' => 'draft',
-            'images' => $uploads,
-        ])
+    $this->post(route('admin.livestock.store'), [
+        'name' => 'Seasonal livestock',
+        'slug' => 'seasonal-livestock',
+        'status' => 'draft',
+        'image_uploads' => $uploadIds,
+    ])
         ->assertRedirect(route('admin.livestock.index'));
 
     $images = LivestockImage::query()->with('media')->get();
@@ -226,7 +238,7 @@ test('livestock images are stored as optimized medium and thumbnail webp files',
         expect(getimagesize($media->getPath('thumbnail')))->toMatchArray([0 => 320, 1 => 240]);
     }
 
-    $storedFiles = Storage::disk('public')->allFiles();
+    $storedFiles = Storage::disk('s3')->allFiles();
     expect($storedFiles)->toHaveCount(10);
     expect(implode(' ', $storedFiles))->not->toContain('farm-livestock-first');
     expect(implode(' ', $storedFiles))->not->toContain('farm-livestock-second');
@@ -239,26 +251,32 @@ test('livestock images are stored as optimized medium and thumbnail webp files',
 });
 
 test('admin can reorder livestock images and update catalog thumbnails', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $user = User::factory()->create();
+    $this->actingAs($user);
     $livestock = Livestock::factory()->create([
         'featured' => true,
         'status' => 'published',
     ]);
+    $uploads = [
+        UploadedFile::fake()->image('livestock-first.jpg', 800, 600),
+        UploadedFile::fake()->image('livestock-second.jpg', 1200, 900),
+    ];
+    $uploadIds = array_map(
+        fn (UploadedFile $upload): string => stageImageForTest($this, $upload, 'livestock'),
+        $uploads,
+    );
 
-    $this->actingAs($user)
-        ->post(route('admin.livestock.update', $livestock), [
-            'name' => $livestock->name,
-            'slug' => $livestock->slug,
-            'featured' => true,
-            'status' => $livestock->status,
-            'images' => [
-                UploadedFile::fake()->image('livestock-first.jpg', 800, 600),
-                UploadedFile::fake()->image('livestock-second.jpg', 1200, 900),
-            ],
-            'image_order' => ['upload:1', 'upload:0'],
-            '_method' => 'put',
-        ])
+    $this->post(route('admin.livestock.update', $livestock), [
+        'name' => $livestock->name,
+        'slug' => $livestock->slug,
+        'featured' => true,
+        'status' => $livestock->status,
+        'image_uploads' => $uploadIds,
+        'image_order' => ['upload:'.$uploadIds[1], 'upload:'.$uploadIds[0]],
+        '_method' => 'put',
+    ])
         ->assertRedirect(route('admin.livestock.index'));
 
     $images = $livestock->images()->with('media')->get();
@@ -307,18 +325,25 @@ test('admin can reorder livestock images and update catalog thumbnails', functio
 });
 
 test('admin can completely delete a livestock image', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $user = User::factory()->create();
     $livestock = Livestock::factory()->create();
+    $this->actingAs($user);
+    $imageUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->image('livestock-image.jpg', 800, 600),
+        'livestock',
+    );
 
-    $this->actingAs($user)
-        ->post(route('admin.livestock.update', $livestock), [
-            'name' => $livestock->name,
-            'slug' => $livestock->slug,
-            'status' => $livestock->status,
-            'images' => [UploadedFile::fake()->image('livestock-image.jpg', 800, 600)],
-            '_method' => 'put',
-        ])
+    $this->post(route('admin.livestock.update', $livestock), [
+        'name' => $livestock->name,
+        'slug' => $livestock->slug,
+        'status' => $livestock->status,
+        'image_uploads' => [$imageUploadId],
+        'image_order' => ['upload:'.$imageUploadId],
+        '_method' => 'put',
+    ])
         ->assertRedirect(route('admin.livestock.index'));
 
     $image = LivestockImage::query()->firstOrFail();
@@ -333,5 +358,5 @@ test('admin can completely delete a livestock image', function () {
 
     $this->assertDatabaseMissing('livestock_images', ['id' => $image->id]);
     $this->assertDatabaseMissing('media', ['id' => $media->id]);
-    expect(Storage::disk('public')->allFiles())->toBe([]);
+    expect(Storage::disk('s3')->allFiles())->toBe([]);
 });

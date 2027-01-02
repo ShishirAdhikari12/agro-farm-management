@@ -7,17 +7,15 @@ use App\Http\Requests\SaveProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\User;
+use App\Services\TemporaryImageUploadService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
-use Spatie\Image\Enums\Fit;
-use Spatie\Image\Image as ImageProcessor;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -104,20 +102,27 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(SaveProductRequest $request): RedirectResponse
-    {
+    public function store(
+        SaveProductRequest $request,
+        TemporaryImageUploadService $uploads,
+    ): RedirectResponse {
         $data = $request->validated();
-        $uploads = $data['images'] ?? [];
+        $uploadIds = $data['image_uploads'] ?? [];
         $imageOrder = $data['image_order'] ?? null;
-        unset($data['images'], $data['image_order']);
+        unset($data['image_uploads'], $data['image_order']);
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+        $uploads->readyUploads($uploadIds, $user, 'product');
         if ($imageOrder !== null) {
-            $this->validateImageOrder([], $uploads, $imageOrder);
+            $this->validateImageOrder([], $uploadIds, $imageOrder);
         }
         $data['featured'] = $request->boolean('featured');
         $data['published_at'] = $data['status'] === 'published' ? now() : null;
 
         $product = DB::transaction(fn (): Product => Product::create($data));
-        $this->storeImages($product, $uploads, $imageOrder);
+        $this->storeImages($product, $uploadIds, $request, $uploads, $imageOrder);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -161,8 +166,11 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(SaveProductRequest $request, Product $product): RedirectResponse
-    {
+    public function update(
+        SaveProductRequest $request,
+        Product $product,
+        TemporaryImageUploadService $uploads,
+    ): RedirectResponse {
         $data = $request->validated();
 
         if ($request->user()->isEditor()) {
@@ -176,13 +184,18 @@ class ProductController extends Controller
             return to_route('admin.products.edit', $product);
         }
 
-        $uploads = $data['images'] ?? [];
+        $uploadIds = $data['image_uploads'] ?? [];
         $imageOrder = $data['image_order'] ?? null;
-        unset($data['images'], $data['image_order']);
+        unset($data['image_uploads'], $data['image_order']);
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+        $uploads->readyUploads($uploadIds, $user, 'product');
         if ($imageOrder !== null) {
             $this->validateImageOrder(
                 $product->images()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
-                $uploads,
+                $uploadIds,
                 $imageOrder,
             );
         }
@@ -192,7 +205,7 @@ class ProductController extends Controller
             : null;
 
         DB::transaction(fn (): bool => $product->update($data));
-        $this->storeImages($product, $uploads, $imageOrder);
+        $this->storeImages($product, $uploadIds, $request, $uploads, $imageOrder);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -221,12 +234,14 @@ class ProductController extends Controller
     }
 
     /**
-     * @param  array<int, UploadedFile>  $uploads
+     * @param  list<string>  $uploadIds
      * @param  array<int, string>|null  $imageOrder
      */
     private function storeImages(
         Product $product,
-        array $uploads,
+        array $uploadIds,
+        SaveProductRequest $request,
+        TemporaryImageUploadService $uploads,
         ?array $imageOrder = null,
     ): void {
         if ($imageOrder === null) {
@@ -235,8 +250,8 @@ class ProductController extends Controller
                 ->map(fn (ProductImage $image): string => 'existing:'.$image->id)
                 ->all();
 
-            foreach (array_keys($uploads) as $uploadIndex) {
-                $imageOrder[] = 'upload:'.$uploadIndex;
+            foreach ($uploadIds as $uploadId) {
+                $imageOrder[] = 'upload:'.$uploadId;
             }
         }
 
@@ -251,48 +266,47 @@ class ProductController extends Controller
                 continue;
             }
 
-            $upload = $uploads[(int) $identifier] ?? null;
-            if (! $upload instanceof UploadedFile) {
+            $user = $request->user();
+            if (! in_array($identifier, $uploadIds, true) || ! $user instanceof User) {
                 throw ValidationException::withMessages([
                     'image_order' => 'The image order does not match the selected images.',
                 ]);
             }
 
-            $this->storeImage($product, $upload, $sortOrder);
+            $this->storeImage($product, $identifier, $sortOrder, $user, $uploads);
         }
     }
 
     /**
      * @param  array<int, int>  $existingImageIds
-     * @param  array<int, UploadedFile>  $uploads
+     * @param  list<string>  $uploadIds
      * @param  array<int, string>  $imageOrder
      */
     private function validateImageOrder(
         array $existingImageIds,
-        array $uploads,
+        array $uploadIds,
         array $imageOrder,
     ): void {
         $orderedExistingImageIds = [];
-        $orderedUploadIndices = [];
+        $orderedUploadIds = [];
 
         foreach ($imageOrder as $imageKey) {
             [$type, $identifier] = explode(':', $imageKey, 2);
             if ($type === 'existing') {
                 $orderedExistingImageIds[] = (int) $identifier;
-            } else {
-                $orderedUploadIndices[] = (int) $identifier;
+            } elseif ($type === 'upload') {
+                $orderedUploadIds[] = $identifier;
             }
         }
 
-        $expectedUploadIndices = array_map('intval', array_keys($uploads));
         sort($existingImageIds, SORT_NUMERIC);
         sort($orderedExistingImageIds, SORT_NUMERIC);
-        sort($expectedUploadIndices, SORT_NUMERIC);
-        sort($orderedUploadIndices, SORT_NUMERIC);
+        sort($uploadIds, SORT_STRING);
+        sort($orderedUploadIds, SORT_STRING);
 
         if (
             $existingImageIds !== $orderedExistingImageIds
-            || $expectedUploadIndices !== $orderedUploadIndices
+            || $uploadIds !== $orderedUploadIds
         ) {
             throw ValidationException::withMessages([
                 'image_order' => 'The image order does not match the current images.',
@@ -302,48 +316,22 @@ class ProductController extends Controller
 
     private function storeImage(
         Product $product,
-        UploadedFile $upload,
+        string $uploadId,
         int $sortOrder,
+        User $user,
+        TemporaryImageUploadService $uploads,
     ): void {
-        $temporaryPath = tempnam(sys_get_temp_dir(), 'product-image-');
-
-        if ($temporaryPath === false) {
-            throw new RuntimeException('Unable to create a temporary file for product image optimization.');
-        }
-
-        $optimizedPath = $temporaryPath.'.webp';
-        $productImage = null;
-
+        $productImage = $product->images()->create([
+            'image_path' => '',
+            'sort_order' => $sortOrder,
+        ]);
         try {
-            ImageProcessor::load($upload->getPathname())
-                ->fit(Fit::Max, 1600, 1200)
-                ->format('webp')
-                ->quality(82)
-                ->save($optimizedPath);
-
-            $productImage = $product->images()->create([
-                'image_path' => '',
-                'sort_order' => $sortOrder,
-            ]);
-
-            $media = $productImage
-                ->addMedia($optimizedPath)
-                ->usingFileName('medium.webp')
-                ->toMediaCollection('images');
-
+            $media = $uploads->attach($uploadId, $user, 'product', $productImage, 'images', 'medium.webp');
             $productImage->update(['image_path' => $media->getPathRelativeToRoot()]);
         } catch (Throwable $exception) {
-            $productImage?->delete();
+            $productImage->delete();
 
             throw $exception;
-        } finally {
-            if (file_exists($temporaryPath)) {
-                unlink($temporaryPath);
-            }
-
-            if (file_exists($optimizedPath)) {
-                unlink($optimizedPath);
-            }
         }
     }
 

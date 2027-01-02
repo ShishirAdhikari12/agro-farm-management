@@ -17,7 +17,7 @@ class StoreGalleryUploadRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:3000'],
             'category' => ['required', 'string', 'max:100'],
-            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:15360'],
+            'image_upload_id' => ['required', 'uuid'],
         ];
     }
 }

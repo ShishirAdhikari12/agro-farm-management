@@ -14,6 +14,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import contentImageRoutes from '@/routes/admin/news/content-images';
+import { uploadImage } from '@/lib/image-uploads';
 
 type Props = {
     value: string;
@@ -69,6 +70,10 @@ export default function MarkdownEditor({
     const imageInputRef = useRef<HTMLInputElement>(null);
     const [uploadingImage, setUploadingImage] = useState(false);
     const [imageError, setImageError] = useState<string | null>(null);
+    const [imageUploadName, setImageUploadName] = useState<string | null>(null);
+    const [imageUploadStatus, setImageUploadStatus] = useState<
+        'uploading' | 'processing' | 'ready' | null
+    >(null);
 
     function insertText(text: string) {
         const textarea = textareaRef.current;
@@ -187,12 +192,6 @@ export default function MarkdownEditor({
             return;
         }
 
-        if (file.size > 15 * 1024 * 1024) {
-            setImageError('Image uploads must be 15 MB or smaller.');
-
-            return;
-        }
-
         const csrfToken = document.querySelector<HTMLMetaElement>(
             'meta[name="csrf-token"]',
         )?.content;
@@ -205,12 +204,18 @@ export default function MarkdownEditor({
             return;
         }
 
-        const formData = new FormData();
-        formData.append('image', file);
         setUploadingImage(true);
         setImageError(null);
+        setImageUploadName(file.name);
+        setImageUploadStatus('uploading');
 
         try {
+            const stagedUpload = await uploadImage(file, 'news-content', () => {
+                setImageUploadStatus('processing');
+            });
+            const formData = new FormData();
+            formData.append('image_upload_id', stagedUpload.id);
+
             const response = await fetch(
                 contentImageRoutes.store({ blogPost: blogPostId }).url,
                 {
@@ -265,13 +270,18 @@ export default function MarkdownEditor({
                 .replace(/\.[^.]+$/, '')
                 .replaceAll('[', '')
                 .replaceAll(']', '');
+            setImageUploadStatus('ready');
             insertText(`![${alt}](${body.url})`);
         } catch (uploadError) {
-            setImageError(
+            const message =
                 uploadError instanceof Error
                     ? uploadError.message
-                    : 'Image upload failed. Try again.',
-            );
+                    : 'Image upload failed. Try again.';
+            if (message.includes('Demo accounts are read-only')) {
+                toast.warning(message);
+            }
+            setImageError(message);
+            setImageUploadStatus(null);
         } finally {
             setUploadingImage(false);
         }
@@ -353,16 +363,39 @@ export default function MarkdownEditor({
                     <ImagePlus aria-hidden="true" />
                     Image URL
                 </Button>
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => imageInputRef.current?.click()}
-                    disabled={!blogPostId || uploadingImage}
+                <div
+                    className={`rounded-md border p-1 ${
+                        imageError
+                            ? 'border-destructive bg-destructive/5'
+                            : 'border-transparent'
+                    }`}
                 >
-                    <ImagePlus aria-hidden="true" />
-                    {uploadingImage ? 'Uploading...' : 'Upload image'}
-                </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => imageInputRef.current?.click()}
+                        disabled={!blogPostId || uploadingImage}
+                    >
+                        <ImagePlus aria-hidden="true" />
+                        {uploadingImage
+                            ? `${imageUploadStatus === 'processing' ? 'Processing' : 'Uploading'}...`
+                            : 'Upload image'}
+                    </Button>
+                    {imageUploadName && (
+                        <p
+                            className={`mt-1 max-w-xs text-xs break-all ${
+                                imageError
+                                    ? 'text-destructive'
+                                    : 'text-muted-foreground'
+                            }`}
+                        >
+                            {imageUploadName}
+                            {imageUploadStatus && ` — ${imageUploadStatus}`}
+                            {imageError && ` — ${imageError}`}
+                        </p>
+                    )}
+                </div>
                 <input
                     ref={imageInputRef}
                     type="file"
@@ -395,7 +428,6 @@ export default function MarkdownEditor({
                 placeholder="Write the article using the toolbar. Separate paragraphs with a blank line."
             />
             <InputError message={error} />
-            <InputError message={imageError ?? undefined} />
         </div>
     );
 }

@@ -5,6 +5,9 @@ FROM php:8.4-cli-alpine AS base
 
 WORKDIR /var/www/html
 
+RUN printf "upload_max_filesize=16M\npost_max_size=20M\nmax_file_uploads=20\n" \
+    > /usr/local/etc/php/conf.d/uploads.ini
+
 RUN apk add --no-cache \
     git \
     unzip \

@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\GalleryItem;
-use Illuminate\Http\UploadedFile;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -13,7 +13,7 @@ class ManageGalleryItems
 {
     public function __construct(
         private GallerySourceCatalog $sources,
-        private StoreOptimizedGalleryImage $images,
+        private TemporaryImageUploadService $uploads,
     ) {}
 
     /**
@@ -55,8 +55,10 @@ class ManageGalleryItems
     /**
      * @param  array{title: string, description: ?string, category: string}  $attributes
      */
-    public function storeUpload(array $attributes, UploadedFile $upload): GalleryItem
+    public function storeUpload(array $attributes, string $uploadId, User $user): GalleryItem
     {
+        $this->uploads->readyUploads([$uploadId], $user, 'gallery');
+
         $galleryItem = GalleryItem::query()->create([
             ...$attributes,
             'source_type' => 'upload',
@@ -68,7 +70,7 @@ class ManageGalleryItems
         ]);
 
         try {
-            $this->images->store($galleryItem, $upload);
+            $this->uploads->attach($uploadId, $user, 'gallery', $galleryItem, 'image', 'gallery-image.webp');
         } catch (Throwable $exception) {
             $galleryItem->clearMediaCollection('image');
             $galleryItem->delete();

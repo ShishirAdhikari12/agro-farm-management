@@ -48,11 +48,9 @@ class SaveBlogPostRequest extends FormRequest
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string', 'max:5000'],
             'seo_keywords' => ['nullable', 'string', 'max:500'],
-            'featured_image' => [
+            'featured_image_upload_id' => [
                 $blogPost instanceof BlogPost ? 'nullable' : 'required',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:15360',
+                'uuid',
             ],
         ];
     }

@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Beef, ImagePlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import SeoFields from '@/components/admin/SeoFields';
@@ -29,6 +29,7 @@ import { Textarea } from '@/components/ui/textarea';
 import livestockCategoryRoutes from '@/routes/admin/livestock-categories';
 import livestockImageRoutes from '@/routes/admin/livestock/images';
 import livestockRoutes from '@/routes/admin/livestock';
+import { useImageUploads } from '@/hooks/use-image-uploads';
 
 type ExistingImage = {
     id: number;
@@ -67,7 +68,7 @@ export default function Form({
     seoOnly = false,
 }: Props) {
     const [slugEdited, setSlugEdited] = useState(Boolean(livestock));
-    const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+    const imageUploads = useImageUploads('livestock');
     const form = useForm({
         name: livestock?.name ?? '',
         slug: livestock?.slug ?? '',
@@ -84,21 +85,11 @@ export default function Form({
         seo_title: livestock?.seo_title ?? '',
         seo_description: livestock?.seo_description ?? '',
         seo_keywords: livestock?.seo_keywords ?? '',
-        images: [] as File[],
+        image_uploads: [] as string[],
         image_order: (livestock?.images ?? []).map(
             (image) => `existing:${image.id}`,
         ),
     });
-
-    useEffect(() => {
-        const previews = form.data.images.map((file) =>
-            URL.createObjectURL(file),
-        );
-        setImagePreviews(previews);
-
-        return () =>
-            previews.forEach((preview) => URL.revokeObjectURL(preview));
-    }, [form.data.images]);
 
     const imageGalleryItems: SortableImageItem[] =
         form.data.image_order.flatMap<SortableImageItem>((token) => {
@@ -130,15 +121,18 @@ export default function Form({
             }
 
             if (type === 'upload') {
-                const index = Number(identifier);
-                const preview = imagePreviews[index];
+                const upload = imageUploads.items.find(
+                    (item) => item.key === identifier,
+                );
 
-                return preview
+                return upload
                     ? [
                           {
                               token,
-                              src: preview,
-                              alt: `New livestock image ${index + 1}`,
+                              src: upload.processedUrl ?? upload.previewUrl,
+                              alt: upload.file.name,
+                              status: upload.status,
+                              error: upload.error,
                               fallback: (
                                   <div className="flex size-20 items-center justify-center rounded-md bg-sidebar-accent text-muted-foreground">
                                       <Beef
@@ -157,12 +151,27 @@ export default function Form({
 
     function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (imageUploads.hasPending || imageUploads.hasErrors) {
+            return;
+        }
+
         const url = livestock
             ? livestockRoutes.update({ livestock: livestock.id }).url
             : livestockRoutes.store().url;
 
         form.transform((data) => ({
             ...data,
+            image_uploads: imageUploads.readyIds,
+            image_order: data.image_order.map((token) => {
+                const [type, identifier] = token.split(':');
+                const stagedUpload = imageUploads.items.find(
+                    (item) => item.key === identifier,
+                );
+
+                return type === 'upload' && stagedUpload?.uploadId
+                    ? `upload:${stagedUpload.uploadId}`
+                    : token;
+            }),
             status: data.status,
             ...(livestock ? { _method: 'put' } : {}),
         }));
@@ -189,6 +198,15 @@ export default function Form({
                 },
             );
         }
+    }
+
+    function removeStagedImage(token: string) {
+        const key = token.slice('upload:'.length);
+        imageUploads.removeItem(key);
+        form.setData(
+            'image_order',
+            form.data.image_order.filter((item) => item !== token),
+        );
     }
 
     if (seoOnly && livestock) {
@@ -455,8 +473,8 @@ export default function Form({
                             <CardHeader>
                                 <CardTitle>Animal photos</CardTitle>
                                 <CardDescription>
-                                    Images are optimized to medium and thumbnail
-                                    sizes when uploaded.
+                                    Images are optimized in the background as
+                                    soon as they are selected.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
@@ -473,6 +491,7 @@ export default function Form({
                                         )
                                     }
                                     onDelete={removeImage}
+                                    onRemove={removeStagedImage}
                                 />
                                 <Label
                                     htmlFor="images"
@@ -494,27 +513,29 @@ export default function Form({
                                         const selectedFiles = Array.from(
                                             event.currentTarget.files ?? [],
                                         );
-                                        const firstUploadIndex =
-                                            form.data.images.length;
+                                        const keys =
+                                            imageUploads.addFiles(
+                                                selectedFiles,
+                                            );
 
-                                        form.setData({
-                                            ...form.data,
-                                            images: [
-                                                ...form.data.images,
-                                                ...selectedFiles,
-                                            ],
-                                            image_order: [
-                                                ...form.data.image_order,
-                                                ...selectedFiles.map(
-                                                    (_, index) =>
-                                                        `upload:${firstUploadIndex + index}`,
-                                                ),
-                                            ],
-                                        });
+                                        form.setData('image_order', [
+                                            ...form.data.image_order,
+                                            ...keys.map(
+                                                (key) => `upload:${key}`,
+                                            ),
+                                        ]);
                                         event.currentTarget.value = '';
                                     }}
                                 />
-                                <InputError message={form.errors.images} />
+                                {imageUploads.hasPending && (
+                                    <p className="text-sm text-muted-foreground">
+                                        Uploading and processing each selected
+                                        image...
+                                    </p>
+                                )}
+                                <InputError
+                                    message={form.errors.image_uploads}
+                                />
                             </CardContent>
                         </Card>
 
@@ -590,7 +611,14 @@ export default function Form({
                                 Cancel
                             </Link>
                         </Button>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing ||
+                                imageUploads.hasPending ||
+                                imageUploads.hasErrors
+                            }
+                        >
                             {form.processing ? 'Saving...' : 'Save livestock'}
                         </Button>
                     </div>

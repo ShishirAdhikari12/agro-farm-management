@@ -221,13 +221,16 @@ test('demo users can browse but cannot save changes and receive a warning', func
 });
 
 test('demo users cannot upload article images through JSON endpoints', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
     Storage::fake('public');
     $this->seed(DemoUserSeeder::class);
     $demo = User::query()->where('email', config('demo.email'))->firstOrFail();
     $post = BlogPost::factory()->create();
 
     $this->actingAs($demo)
-        ->postJson(route('admin.news.content-images.store', $post), [
+        ->postJson(route('admin.image-uploads.store'), [
+            'purpose' => 'news-content',
             'image' => UploadedFile::fake()->image('demo-upload.png'),
         ])
         ->assertForbidden()
@@ -236,6 +239,9 @@ test('demo users cannot upload article images through JSON endpoints', function 
         ]);
 
     expect($post->fresh()->getMedia('content_images'))->toHaveCount(0);
+    $this->assertDatabaseCount('temporary_image_uploads', 0);
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+    expect(Storage::disk('s3')->allFiles())->toBe([]);
     expect(Storage::disk('public')->allFiles())->toBe([]);
 });
 

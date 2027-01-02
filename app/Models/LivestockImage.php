@@ -41,23 +41,19 @@ class LivestockImage extends Model implements HasMedia
         $this->addMediaConversion('large')
             ->fit(Fit::Max, 1200, 1200)
             ->format('webp')
-            ->quality(82)
-            ->nonQueued();
+            ->quality(82);
 
         $this->addMediaConversion('medium')
             ->fit(Fit::Max, 800, 800)
             ->format('webp')
-            ->quality(80)
-            ->nonQueued();
+            ->quality(80);
 
         $this->addMediaConversion('small')
             ->fit(Fit::Max, 400, 400)
             ->format('webp')
-            ->quality(78)
-            ->nonQueued();
+            ->quality(78);
 
         $conversion = $this->addMediaConversion('thumbnail');
-        $conversion->nonQueued();
         $conversion->fit(Fit::Max, 320, 320);
         $conversion->format('webp');
         $conversion->quality(72);

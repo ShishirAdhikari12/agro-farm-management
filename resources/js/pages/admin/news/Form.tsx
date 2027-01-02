@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import MarkdownEditor from '@/components/admin/MarkdownEditor';
@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import blogPostRoutes from '@/routes/admin/news';
+import { useImageUploads } from '@/hooks/use-image-uploads';
 
 type ExternalLink = {
     label: string | null;
@@ -61,7 +62,7 @@ function makeSlug(value: string): string {
 
 export default function Form({ post }: Props) {
     const [slugEdited, setSlugEdited] = useState(Boolean(post));
-    const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const imageUploads = useImageUploads('news-featured');
     const form = useForm({
         title: post?.title ?? '',
         slug: post?.slug ?? '',
@@ -75,21 +76,8 @@ export default function Form({ post }: Props) {
         seo_title: post?.seo_title ?? '',
         seo_description: post?.seo_description ?? '',
         seo_keywords: post?.seo_keywords ?? '',
-        featured_image: null as File | null,
+        featured_image_upload_id: null as string | null,
     });
-
-    useEffect(() => {
-        if (!form.data.featured_image) {
-            setImagePreview(null);
-
-            return;
-        }
-
-        const preview = URL.createObjectURL(form.data.featured_image);
-        setImagePreview(preview);
-
-        return () => URL.revokeObjectURL(preview);
-    }, [form.data.featured_image]);
 
     function updateExternalLink(
         index: number,
@@ -106,6 +94,17 @@ export default function Form({ post }: Props) {
 
     function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (imageUploads.hasPending || imageUploads.hasErrors) {
+            return;
+        }
+        if (!post && imageUploads.readyIds.length === 0) {
+            form.setError(
+                'featured_image_upload_id',
+                'A featured image is required.',
+            );
+
+            return;
+        }
 
         const url = post
             ? blogPostRoutes.update({ blogPost: post.id }).url
@@ -113,6 +112,7 @@ export default function Form({ post }: Props) {
 
         form.transform((data) => ({
             ...data,
+            featured_image_upload_id: imageUploads.readyIds[0] ?? null,
             external_links: data.external_links.filter(
                 (link) => link.url.trim() !== '',
             ),
@@ -121,7 +121,11 @@ export default function Form({ post }: Props) {
         form.post(url, { forceFormData: true });
     }
 
-    const displayedImage = imagePreview ?? post?.featured_image_url;
+    const selectedImage = imageUploads.items[0];
+    const displayedImage =
+        selectedImage?.processedUrl ??
+        selectedImage?.previewUrl ??
+        post?.featured_image_url;
 
     return (
         <>
@@ -444,8 +448,38 @@ export default function Form({ post }: Props) {
                                     <img
                                         src={displayedImage}
                                         alt="Featured image preview"
-                                        className="aspect-video w-full rounded-lg border border-border object-cover"
+                                        className={`aspect-video w-full rounded-lg border object-cover ${
+                                            selectedImage?.status === 'error'
+                                                ? 'border-destructive ring-2 ring-destructive/30'
+                                                : 'border-border'
+                                        }`}
                                     />
+                                )}
+                                {selectedImage && (
+                                    <div
+                                        className={`rounded-md border px-3 py-2 text-sm ${
+                                            selectedImage.status === 'error'
+                                                ? 'border-destructive bg-destructive/10 text-destructive'
+                                                : 'border-border'
+                                        }`}
+                                    >
+                                        <p className="font-medium">
+                                            {selectedImage.file.name} —{' '}
+                                            {selectedImage.status ===
+                                            'uploading'
+                                                ? 'Uploading'
+                                                : selectedImage.status ===
+                                                    'processing'
+                                                  ? 'Processing'
+                                                  : selectedImage.status ===
+                                                      'ready'
+                                                    ? 'Ready'
+                                                    : 'Upload failed'}
+                                        </p>
+                                        {selectedImage.error && (
+                                            <p>{selectedImage.error}</p>
+                                        )}
+                                    </div>
                                 )}
                                 <div className="grid gap-2">
                                     <Label htmlFor="featured_image">
@@ -457,16 +491,29 @@ export default function Form({ post }: Props) {
                                         id="featured_image"
                                         type="file"
                                         accept="image/jpeg,image/png,image/webp"
-                                        required={!post}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'featured_image',
-                                                event.target.files?.[0] ?? null,
-                                            )
+                                        aria-invalid={
+                                            selectedImage?.status === 'error'
                                         }
+                                        className={
+                                            selectedImage?.status === 'error'
+                                                ? 'border-destructive focus-visible:ring-destructive/30'
+                                                : undefined
+                                        }
+                                        onChange={(event) => {
+                                            const file =
+                                                event.currentTarget
+                                                    .files?.[0] ?? null;
+                                            imageUploads.replace(file);
+                                            form.clearErrors(
+                                                'featured_image_upload_id',
+                                            );
+                                            event.currentTarget.value = '';
+                                        }}
                                     />
                                     <InputError
-                                        message={form.errors.featured_image}
+                                        message={
+                                            form.errors.featured_image_upload_id
+                                        }
                                     />
                                 </div>
                             </CardContent>
@@ -479,7 +526,14 @@ export default function Form({ post }: Props) {
                                 Cancel
                             </Link>
                         </Button>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing ||
+                                imageUploads.hasPending ||
+                                imageUploads.hasErrors
+                            }
+                        >
                             {form.processing
                                 ? 'Saving...'
                                 : form.data.status === 'published'

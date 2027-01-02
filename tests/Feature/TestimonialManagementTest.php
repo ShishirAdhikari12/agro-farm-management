@@ -7,19 +7,25 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin can create update and remove a testimonial photo', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $admin = User::factory()->create();
+    $this->actingAs($admin);
+    $photoUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->image('customer.png', 800, 800),
+        'testimonial',
+    );
 
-    $this->actingAs($admin)
-        ->post(route('admin.testimonials.store'), [
-            'customer_name' => 'Avery Visitor',
-            'location' => 'Bharatpur',
-            'rating' => 5,
-            'review' => 'Fresh produce and kind service.',
-            'display_order' => 3,
-            'is_active' => true,
-            'photo' => UploadedFile::fake()->image('customer.png', 800, 800),
-        ])
+    $this->post(route('admin.testimonials.store'), [
+        'customer_name' => 'Avery Visitor',
+        'location' => 'Bharatpur',
+        'rating' => 5,
+        'review' => 'Fresh produce and kind service.',
+        'display_order' => 3,
+        'is_active' => true,
+        'photo_upload_id' => $photoUploadId,
+    ])
         ->assertRedirect(route('admin.testimonials.index'));
 
     $testimonial = Testimonial::query()->firstOrFail();

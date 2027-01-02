@@ -16,7 +16,11 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import Image from '@/components/ui/Image';
 import { ImagePlus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
+import {
+    useImageUploads,
+    type ImageUploadItem,
+} from '@/hooks/use-image-uploads';
 
 type Props = {
     siteSettings: SiteSetting;
@@ -75,7 +79,7 @@ type ImageUploadFieldProps = {
     image: string;
     accept: string;
     helpText: string;
-    file: File | null;
+    file: ImageUploadItem | null;
     preview: string | null;
     currentImage: string | null;
     alt: string;
@@ -114,7 +118,13 @@ function ImageUploadField({
                     <p className="text-sm font-medium">Preview</p>
                     <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
                         {file
-                            ? 'New selection'
+                            ? file.status === 'error'
+                                ? 'Upload failed'
+                                : file.status === 'ready'
+                                  ? 'Ready'
+                                  : file.status === 'processing'
+                                    ? 'Processing'
+                                    : 'Uploading'
                             : currentImage
                               ? 'Current image'
                               : 'No image'}
@@ -123,7 +133,11 @@ function ImageUploadField({
                 <Image
                     src={previewSource}
                     alt={alt}
-                    className={`mx-auto overflow-hidden rounded-lg border border-border bg-background ${previewClassName}`}
+                    className={`mx-auto overflow-hidden rounded-lg border ${
+                        file?.status === 'error'
+                            ? 'border-destructive ring-2 ring-destructive/30'
+                            : 'border-border'
+                    } bg-background ${previewClassName}`}
                     fallback={
                         <div
                             className={`flex items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background px-3 text-center text-sm text-muted-foreground ${previewClassName}`}
@@ -153,7 +167,12 @@ function ImageUploadField({
                     name={id}
                     type="file"
                     accept={accept}
-                    className="cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
+                    aria-invalid={Boolean(error)}
+                    className={`cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1 file:font-medium file:text-primary-foreground hover:file:bg-primary/90 ${
+                        error
+                            ? 'border-destructive focus-visible:ring-destructive/30'
+                            : ''
+                    }`}
                     onChange={(event) => {
                         onFileChange(event.currentTarget.files?.[0] ?? null);
                         event.currentTarget.value = '';
@@ -161,13 +180,19 @@ function ImageUploadField({
                 />
 
                 {file && (
-                    <div className="flex min-w-0 items-center gap-3 rounded-md border border-border bg-background px-3 py-2">
+                    <div
+                        className={`flex min-w-0 items-center gap-3 rounded-md border bg-background px-3 py-2 ${
+                            file.status === 'error'
+                                ? 'border-destructive text-destructive'
+                                : 'border-border'
+                        }`}
+                    >
                         <ImagePlus
                             aria-hidden="true"
                             className="size-5 shrink-0 text-primary"
                         />
                         <span className="min-w-0 flex-1 text-sm font-medium break-all">
-                            {file.name}
+                            {file.file.name}
                         </span>
                         <Button
                             type="button"
@@ -186,6 +211,18 @@ function ImageUploadField({
                 )}
 
                 <InputError message={error} />
+                {file && (
+                    <p
+                        className={`text-xs ${
+                            file.status === 'error'
+                                ? 'text-destructive'
+                                : 'text-muted-foreground'
+                        }`}
+                    >
+                        {file.file.name}: {file.status}
+                        {file.error ? ` — ${file.error}` : ''}
+                    </p>
+                )}
 
                 <ImageSourceToggle
                     image={image}
@@ -198,22 +235,20 @@ function ImageUploadField({
 }
 
 export default function Edit({ siteSettings }: Props) {
-    const [logoPreview, setLogoPreview] = useState<string | null>(null);
-    const [faviconPreview, setFaviconPreview] = useState<string | null>(null);
-    const [heroImagePreview, setHeroImagePreview] = useState<string | null>(
-        null,
-    );
+    const logoUploads = useImageUploads('site-logo');
+    const faviconUploads = useImageUploads('site-favicon');
+    const heroUploads = useImageUploads('site-hero');
 
     const form = useForm({
         farm_name: siteSettings.farm_name ?? '',
         tagline: siteSettings.tagline ?? '',
-        logo: null as File | null,
-        favicon: null as File | null,
+        logo_upload_id: null as string | null,
+        favicon_upload_id: null as string | null,
         use_database_logo: siteSettings.use_database_logo,
         use_database_favicon: siteSettings.use_database_favicon,
         hero_title: siteSettings.hero_title ?? '',
         hero_subtitle: siteSettings.hero_subtitle ?? '',
-        hero_image: null as File | null,
+        hero_image_upload_id: null as string | null,
         use_database_hero: siteSettings.use_database_hero,
         phone: siteSettings.phone ?? '',
         email: siteSettings.email ?? '',
@@ -228,46 +263,26 @@ export default function Edit({ siteSettings }: Props) {
         whatsapp: siteSettings.whatsapp ?? '',
     });
 
-    useEffect(() => {
-        if (!form.data.logo) {
-            setLogoPreview(null);
-            return;
-        }
-
-        const preview = URL.createObjectURL(form.data.logo);
-        setLogoPreview(preview);
-
-        return () => URL.revokeObjectURL(preview);
-    }, [form.data.logo]);
-
-    useEffect(() => {
-        if (!form.data.favicon) {
-            setFaviconPreview(null);
-            return;
-        }
-
-        const preview = URL.createObjectURL(form.data.favicon);
-        setFaviconPreview(preview);
-
-        return () => URL.revokeObjectURL(preview);
-    }, [form.data.favicon]);
-
-    useEffect(() => {
-        if (!form.data.hero_image) {
-            setHeroImagePreview(null);
-            return;
-        }
-
-        const preview = URL.createObjectURL(form.data.hero_image);
-        setHeroImagePreview(preview);
-
-        return () => URL.revokeObjectURL(preview);
-    }, [form.data.hero_image]);
-
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (
+            logoUploads.hasPending ||
+            faviconUploads.hasPending ||
+            heroUploads.hasPending ||
+            logoUploads.hasErrors ||
+            faviconUploads.hasErrors ||
+            heroUploads.hasErrors
+        ) {
+            return;
+        }
 
-        form.put('/admin/site-settings');
+        form.transform((data) => ({
+            ...data,
+            logo_upload_id: logoUploads.readyIds[0] ?? null,
+            favicon_upload_id: faviconUploads.readyIds[0] ?? null,
+            hero_image_upload_id: heroUploads.readyIds[0] ?? null,
+        }));
+        form.put(siteSettingsRoutes.update().url);
     };
     return (
         <>
@@ -344,17 +359,26 @@ export default function Edit({ siteSettings }: Props) {
                                 image="logo"
                                 accept="image/*,.svg,image/svg+xml"
                                 helpText="PNG, SVG, or another image format. Maximum file size: 2 MB. A transparent background works best."
-                                file={form.data.logo}
-                                preview={logoPreview}
+                                file={logoUploads.items[0] ?? null}
+                                preview={
+                                    logoUploads.items[0]?.processedUrl ??
+                                    logoUploads.items[0]?.previewUrl ??
+                                    null
+                                }
                                 currentImage={siteSettings.logo}
                                 alt="Farm logo preview"
                                 previewClassName="h-32 w-32"
                                 objectFit="contain"
-                                error={form.errors.logo}
-                                useDatabase={form.data.use_database_logo}
-                                onFileChange={(file) =>
-                                    form.setData('logo', file)
+                                error={
+                                    form.errors.logo_upload_id ??
+                                    logoUploads.items[0]?.error ??
+                                    undefined
                                 }
+                                useDatabase={form.data.use_database_logo}
+                                onFileChange={(file) => {
+                                    logoUploads.replace(file);
+                                    form.clearErrors('logo_upload_id');
+                                }}
                                 onSourceChange={(useDatabase) =>
                                     form.setData(
                                         'use_database_logo',
@@ -369,17 +393,26 @@ export default function Edit({ siteSettings }: Props) {
                                 image="favicon"
                                 accept="image/*,.ico,.svg,image/svg+xml,image/x-icon"
                                 helpText="SVG, ICO, or another image for browser tabs and bookmarks. Maximum file size: 512 KB."
-                                file={form.data.favicon}
-                                preview={faviconPreview}
+                                file={faviconUploads.items[0] ?? null}
+                                preview={
+                                    faviconUploads.items[0]?.processedUrl ??
+                                    faviconUploads.items[0]?.previewUrl ??
+                                    null
+                                }
                                 currentImage={siteSettings.favicon}
                                 alt="Website favicon preview"
                                 previewClassName="h-16 w-16"
                                 objectFit="contain"
-                                error={form.errors.favicon}
-                                useDatabase={form.data.use_database_favicon}
-                                onFileChange={(file) =>
-                                    form.setData('favicon', file)
+                                error={
+                                    form.errors.favicon_upload_id ??
+                                    faviconUploads.items[0]?.error ??
+                                    undefined
                                 }
+                                useDatabase={form.data.use_database_favicon}
+                                onFileChange={(file) => {
+                                    faviconUploads.replace(file);
+                                    form.clearErrors('favicon_upload_id');
+                                }}
                                 onSourceChange={(useDatabase) =>
                                     form.setData(
                                         'use_database_favicon',
@@ -445,17 +478,26 @@ export default function Edit({ siteSettings }: Props) {
                                 image="hero image"
                                 accept="image/*,.svg,image/svg+xml"
                                 helpText="Choose a landscape image. Maximum file size: 10 MB. Raster images are optimized; SVG files are kept in their original format."
-                                file={form.data.hero_image}
-                                preview={heroImagePreview}
+                                file={heroUploads.items[0] ?? null}
+                                preview={
+                                    heroUploads.items[0]?.processedUrl ??
+                                    heroUploads.items[0]?.previewUrl ??
+                                    null
+                                }
                                 currentImage={siteSettings.hero_image}
                                 alt="Homepage hero image preview"
                                 previewClassName="aspect-[16/9] w-full max-w-2xl"
                                 objectFit="cover"
-                                error={form.errors.hero_image}
-                                useDatabase={form.data.use_database_hero}
-                                onFileChange={(file) =>
-                                    form.setData('hero_image', file)
+                                error={
+                                    form.errors.hero_image_upload_id ??
+                                    heroUploads.items[0]?.error ??
+                                    undefined
                                 }
+                                useDatabase={form.data.use_database_hero}
+                                onFileChange={(file) => {
+                                    heroUploads.replace(file);
+                                    form.clearErrors('hero_image_upload_id');
+                                }}
                                 onSourceChange={(useDatabase) =>
                                     form.setData(
                                         'use_database_hero',
@@ -686,8 +728,25 @@ export default function Edit({ siteSettings }: Props) {
                     </Card>
 
                     <div className="fixed right-5 bottom-5 z-50">
-                        <Button type="submit" disabled={form.processing}>
-                            {form.processing ? 'Saving...' : 'Save Changes'}
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing ||
+                                logoUploads.hasPending ||
+                                faviconUploads.hasPending ||
+                                heroUploads.hasPending ||
+                                logoUploads.hasErrors ||
+                                faviconUploads.hasErrors ||
+                                heroUploads.hasErrors
+                            }
+                        >
+                            {form.processing
+                                ? 'Saving...'
+                                : logoUploads.hasPending ||
+                                    faviconUploads.hasPending ||
+                                    heroUploads.hasPending
+                                  ? 'Processing images...'
+                                  : 'Save Changes'}
                         </Button>
                     </div>
                 </form>

@@ -29,7 +29,7 @@ class SaveTestimonialRequest extends FormRequest
             'review' => ['required', 'string', 'max:10000'],
             'display_order' => ['required', 'integer', 'min:0', 'max:1000000'],
             'is_active' => ['required', 'boolean'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'photo_upload_id' => ['nullable', 'uuid'],
             'remove_photo' => ['sometimes', 'boolean'],
         ];
     }

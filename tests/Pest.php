@@ -1,6 +1,8 @@
 <?php
 
+use App\Jobs\ProcessTemporaryImageUpload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /*
@@ -44,7 +46,19 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function stageImageForTest(TestCase $test, UploadedFile $image, string $purpose): string
 {
-    // ..
+    $response = $test->postJson(route('admin.image-uploads.store'), [
+        'purpose' => $purpose,
+        'image' => $image,
+    ])->assertAccepted();
+    $uploadId = $response->json('id');
+
+    if (! is_string($uploadId)) {
+        throw new RuntimeException('The test image upload did not return an ID.');
+    }
+
+    (new ProcessTemporaryImageUpload($uploadId))->handle();
+
+    return $uploadId;
 }

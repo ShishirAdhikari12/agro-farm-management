@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Models\BlogPost;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -13,13 +13,15 @@ use Throwable;
 
 class SaveBlogPost
 {
-    public function __construct(private StoreOptimizedNewsImage $images) {}
+    public function __construct(private TemporaryImageUploadService $uploads) {}
 
     /**
      * @param  array<string, mixed>  $attributes
      */
-    public function store(array $attributes, UploadedFile $featuredImage): BlogPost
+    public function store(array $attributes, string $featuredImageUploadId, User $user): BlogPost
     {
+        $this->uploads->readyUploads([$featuredImageUploadId], $user, 'news-featured');
+
         $blogPost = DB::transaction(function () use ($attributes): BlogPost {
             $isPinned = (bool) $attributes['is_pinned'];
             $this->ensurePinCapacity($isPinned);
@@ -31,7 +33,14 @@ class SaveBlogPost
         });
 
         try {
-            $this->images->storeFeaturedImage($blogPost, $featuredImage);
+            $this->uploads->attach(
+                $featuredImageUploadId,
+                $user,
+                'news-featured',
+                $blogPost,
+                'featured_image',
+                'news-image.webp',
+            );
         } catch (Throwable $exception) {
             $blogPost->clearMediaCollection('featured_image');
             $blogPost->delete();
@@ -48,8 +57,13 @@ class SaveBlogPost
     public function update(
         BlogPost $blogPost,
         array $attributes,
-        ?UploadedFile $featuredImage,
+        ?string $featuredImageUploadId,
+        User $user,
     ): BlogPost {
+        if ($featuredImageUploadId !== null) {
+            $this->uploads->readyUploads([$featuredImageUploadId], $user, 'news-featured');
+        }
+
         DB::transaction(function () use ($blogPost, $attributes): void {
             $wasPinned = $blogPost->is_pinned;
             $isPinned = (bool) $attributes['is_pinned'];
@@ -65,8 +79,15 @@ class SaveBlogPost
             $blogPost->update($attributes);
         });
 
-        if ($featuredImage !== null) {
-            $this->images->storeFeaturedImage($blogPost, $featuredImage);
+        if ($featuredImageUploadId !== null) {
+            $this->uploads->attach(
+                $featuredImageUploadId,
+                $user,
+                'news-featured',
+                $blogPost,
+                'featured_image',
+                'news-image.webp',
+            );
         }
 
         return $blogPost;

@@ -44,17 +44,19 @@ test('admin can add existing published content images without copying their medi
 });
 
 test('standalone gallery uploads keep only an optimized WebP image', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $admin = User::factory()->create();
+    $this->actingAs($admin);
     $upload = UploadedFile::fake()->image('farm-landscape.jpg', 1800, 1200);
+    $imageUploadId = stageImageForTest($this, $upload, 'gallery');
 
-    $this->actingAs($admin)
-        ->post(route('admin.gallery.uploads.store'), [
-            'title' => 'Farm landscape',
-            'description' => 'Morning at the farm.',
-            'category' => 'Farm landscape',
-            'image' => $upload,
-        ])
+    $this->post(route('admin.gallery.uploads.store'), [
+        'title' => 'Farm landscape',
+        'description' => 'Morning at the farm.',
+        'category' => 'Farm landscape',
+        'image_upload_id' => $imageUploadId,
+    ])
         ->assertRedirect();
 
     $galleryItem = GalleryItem::query()->firstOrFail();
@@ -65,7 +67,7 @@ test('standalone gallery uploads keep only an optimized WebP image', function ()
         ->and($media->file_name)->toBe('gallery-image.webp')
         ->and(getimagesize($media->getPath()))->toMatchArray([0 => 1200, 1 => 800]);
 
-    $storedFiles = Storage::disk('public')->allFiles();
+    $storedFiles = Storage::disk('s3')->allFiles();
     expect(implode(' ', $storedFiles))->not->toContain('farm-landscape.jpg');
     foreach ($storedFiles as $storedFile) {
         expect(pathinfo($storedFile, PATHINFO_EXTENSION))->toBe('webp');

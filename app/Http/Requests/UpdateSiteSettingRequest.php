@@ -35,19 +35,9 @@ class UpdateSiteSettingRequest extends FormRequest
                 'max:255',
             ],
 
-            'logo' => [
-                'nullable',
-                'image:allow_svg',
-                'extensions:jpg,jpeg,png,gif,bmp,webp,avif,heic,heif,svg',
-                'max:2048',
-            ],
+            'logo_upload_id' => ['nullable', 'uuid'],
 
-            'favicon' => [
-                'nullable',
-                'mimes:jpg,jpeg,png,gif,bmp,webp,avif,heic,heif,ico,svg',
-                'extensions:jpg,jpeg,png,gif,bmp,webp,avif,heic,heif,ico,svg',
-                'max:512',
-            ],
+            'favicon_upload_id' => ['nullable', 'uuid'],
 
             'use_database_logo' => [
                 'sometimes',
@@ -70,12 +60,7 @@ class UpdateSiteSettingRequest extends FormRequest
                 'string',
             ],
 
-            'hero_image' => [
-                'nullable',
-                'image:allow_svg',
-                'extensions:jpg,jpeg,png,gif,bmp,webp,avif,heic,heif,svg',
-                'max:10240',
-            ],
+            'hero_image_upload_id' => ['nullable', 'uuid'],
 
             'use_database_hero' => [
                 'sometimes',

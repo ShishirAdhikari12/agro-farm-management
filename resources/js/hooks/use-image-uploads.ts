@@ -1,0 +1,118 @@
+import { useEffect, useRef, useState } from 'react';
+import { uploadImage, type ImageUploadPurpose } from '@/lib/image-uploads';
+
+export type ImageUploadItem = {
+    key: string;
+    file: File;
+    previewUrl: string;
+    processedUrl: string | null;
+    uploadId: string | null;
+    status: 'uploading' | 'processing' | 'ready' | 'error';
+    error: string | null;
+};
+
+export function useImageUploads(purpose: ImageUploadPurpose) {
+    const [items, setItems] = useState<ImageUploadItem[]>([]);
+    const previewUrls = useRef(new Set<string>());
+
+    useEffect(
+        () => () => {
+            previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
+            previewUrls.current.clear();
+        },
+        [],
+    );
+
+    function updateItem(key: string, update: Partial<ImageUploadItem>) {
+        setItems((current) =>
+            current.map((item) =>
+                item.key === key ? { ...item, ...update } : item,
+            ),
+        );
+    }
+
+    function addFiles(files: File[]): string[] {
+        const newItems = files.map((file): ImageUploadItem => {
+            const previewUrl = URL.createObjectURL(file);
+            previewUrls.current.add(previewUrl);
+
+            return {
+                key: crypto.randomUUID(),
+                file,
+                previewUrl,
+                processedUrl: null,
+                uploadId: null,
+                status: 'uploading',
+                error: null,
+            };
+        });
+
+        setItems((current) => [...current, ...newItems]);
+
+        newItems.forEach((item) => {
+            void uploadImage(item.file, purpose, () =>
+                updateItem(item.key, { status: 'processing' }),
+            )
+                .then(({ id, url }) => {
+                    updateItem(item.key, {
+                        uploadId: id,
+                        processedUrl: url,
+                        status: 'ready',
+                    });
+                })
+                .catch((error: unknown) => {
+                    updateItem(item.key, {
+                        status: 'error',
+                        error:
+                            error instanceof Error
+                                ? error.message
+                                : 'Image upload failed. Try again.',
+                    });
+                });
+        });
+
+        return newItems.map((item) => item.key);
+    }
+
+    function removeItem(key: string) {
+        setItems((current) => {
+            const item = current.find((candidate) => candidate.key === key);
+            if (item) {
+                URL.revokeObjectURL(item.previewUrl);
+                previewUrls.current.delete(item.previewUrl);
+            }
+
+            return current.filter((candidate) => candidate.key !== key);
+        });
+    }
+
+    function clear() {
+        items.forEach((item) => {
+            URL.revokeObjectURL(item.previewUrl);
+            previewUrls.current.delete(item.previewUrl);
+        });
+        setItems([]);
+    }
+
+    function replace(file: File | null) {
+        clear();
+
+        return file ? addFiles([file])[0] : null;
+    }
+
+    return {
+        items,
+        addFiles,
+        removeItem,
+        clear,
+        replace,
+        hasPending: items.some(
+            (item) =>
+                item.status === 'uploading' || item.status === 'processing',
+        ),
+        hasErrors: items.some((item) => item.status === 'error'),
+        readyIds: items.flatMap((item) =>
+            item.status === 'ready' && item.uploadId ? [item.uploadId] : [],
+        ),
+    };
+}

@@ -1,0 +1,182 @@
+export type ImageUploadPurpose =
+    | 'product'
+    | 'livestock'
+    | 'news-featured'
+    | 'news-content'
+    | 'gallery'
+    | 'testimonial'
+    | 'site-logo'
+    | 'site-favicon'
+    | 'site-hero';
+
+type UploadStatus = 'processing' | 'ready' | 'failed';
+
+type UploadResponse = {
+    id: string;
+    status: 'processing';
+};
+
+type UploadStatusResponse = {
+    id: string;
+    status: UploadStatus;
+    error: string | null;
+    url: string | null;
+};
+
+function firstValidationError(value: unknown): string | null {
+    if (
+        typeof value !== 'object' ||
+        value === null ||
+        !('errors' in value) ||
+        typeof value.errors !== 'object' ||
+        value.errors === null
+    ) {
+        return null;
+    }
+
+    for (const errors of Object.values(value.errors)) {
+        if (Array.isArray(errors) && typeof errors[0] === 'string') {
+            return errors[0];
+        }
+    }
+
+    return null;
+}
+
+function responseMessage(value: unknown): string | null {
+    if (
+        typeof value === 'object' &&
+        value !== null &&
+        'message' in value &&
+        typeof value.message === 'string'
+    ) {
+        return value.message;
+    }
+
+    return null;
+}
+
+async function responseJson(response: Response): Promise<unknown> {
+    try {
+        return await response.json();
+    } catch {
+        return null;
+    }
+}
+
+function isUploadResponse(value: unknown): value is UploadResponse {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'id' in value &&
+        typeof value.id === 'string' &&
+        'status' in value &&
+        value.status === 'processing'
+    );
+}
+
+function isUploadStatusResponse(value: unknown): value is UploadStatusResponse {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'id' in value &&
+        typeof value.id === 'string' &&
+        'status' in value &&
+        (value.status === 'processing' ||
+            value.status === 'ready' ||
+            value.status === 'failed') &&
+        'url' in value &&
+        (typeof value.url === 'string' || value.url === null) &&
+        'error' in value &&
+        (typeof value.error === 'string' || value.error === null)
+    );
+}
+
+export async function uploadImage(
+    file: File,
+    purpose: ImageUploadPurpose,
+    onProcessing: () => void,
+): Promise<{ id: string; url: string | null }> {
+    const csrfToken = document.querySelector<HTMLMetaElement>(
+        'meta[name="csrf-token"]',
+    )?.content;
+
+    if (!csrfToken) {
+        throw new Error(
+            'The security token is missing. Refresh the page and try again.',
+        );
+    }
+
+    const formData = new FormData();
+    formData.append('purpose', purpose);
+    formData.append('image', file);
+
+    const uploadResponse = await fetch('/admin/image-uploads', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+        },
+        body: formData,
+    });
+
+    if (!uploadResponse.ok) {
+        const body = await responseJson(uploadResponse);
+        throw new Error(
+            firstValidationError(body) ??
+                responseMessage(body) ??
+                `Image upload failed (${uploadResponse.status}).`,
+        );
+    }
+
+    const uploadBody: unknown = await responseJson(uploadResponse);
+    if (!isUploadResponse(uploadBody)) {
+        throw new Error(
+            'The server returned an invalid image upload response.',
+        );
+    }
+
+    onProcessing();
+
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 750));
+
+        const statusResponse = await fetch(
+            `/admin/image-uploads/${encodeURIComponent(uploadBody.id)}`,
+            {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            },
+        );
+
+        if (!statusResponse.ok) {
+            const body = await responseJson(statusResponse);
+            throw new Error(
+                responseMessage(body) ??
+                    `Could not check image processing status (${statusResponse.status}).`,
+            );
+        }
+
+        const statusBody: unknown = await responseJson(statusResponse);
+        if (!isUploadStatusResponse(statusBody)) {
+            throw new Error(
+                'The server returned an invalid image status response.',
+            );
+        }
+
+        if (statusBody.status === 'ready') {
+            return { id: statusBody.id, url: statusBody.url };
+        }
+
+        if (statusBody.status === 'failed') {
+            throw new Error(
+                statusBody.error ?? 'Image processing failed. Try again.',
+            );
+        }
+    }
+
+    throw new Error(
+        'Image processing is taking too long. Remove this image and try again.',
+    );
+}

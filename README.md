@@ -52,16 +52,16 @@ The platform gives a farm one place to present its products and livestock, publi
 
 ## 👥 Roles and permissions
 
-| Area | Admin | Staff | Editor | Demo |
-| --- | :---: | :---: | :---: | :---: |
-| Dashboard | ✅ | ✅ | ✅ | 👁️ |
-| View and edit products and livestock | ✅ | ✅ | ✅ | 👁️ |
-| Create and delete products and livestock | ✅ | ✅ | ❌ | 👁️ |
-| Categories | ✅ | ✅ | ❌ | 👁️ |
-| Inbox and visit bookings | ✅ | ✅ | ❌ | 👁️ |
-| News, gallery, testimonials, FAQs | ✅ | ❌ | ✅ | 👁️ |
-| Site settings | ✅ | ❌ | ❌ | 👁️ |
-| User management | ✅ | ❌ | ❌ | ❌ |
+| Area                                     | Admin | Staff | Editor | Demo |
+| ---------------------------------------- | :---: | :---: | :----: | :--: |
+| Dashboard                                |  ✅   |  ✅   |   ✅   |  👁️  |
+| View and edit products and livestock     |  ✅   |  ✅   |   ✅   |  👁️  |
+| Create and delete products and livestock |  ✅   |  ✅   |   ❌   |  👁️  |
+| Categories                               |  ✅   |  ✅   |   ❌   |  👁️  |
+| Inbox and visit bookings                 |  ✅   |  ✅   |   ❌   |  👁️  |
+| News, gallery, testimonials, FAQs        |  ✅   |  ❌   |   ✅   |  👁️  |
+| Site settings                            |  ✅   |  ❌   |   ❌   |  👁️  |
+| User management                          |  ✅   |  ❌   |   ❌   |  ❌  |
 
 👁️ = read-only. The login page shows the demo credentials.
 
@@ -86,14 +86,14 @@ Controllers handle HTTP concerns. Services hold multi-step workflows such as sea
 
 ## 🧰 Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Backend | PHP 8.4, Laravel 13, Eloquent, Fortify |
+| Layer    | Technology                                                   |
+| -------- | ------------------------------------------------------------ |
+| Backend  | PHP 8.4, Laravel 13, Eloquent, Fortify                       |
 | Frontend | React 19, TypeScript, Inertia.js 3, Tailwind CSS 4, Radix UI |
-| Build | Vite+ |
-| Database | SQLite (local default), PostgreSQL (Docker image) |
-| Media | Spatie Media Library, Spatie Image, Amazon S3 |
-| Quality | Pest, Larastan, Laravel Pint |
+| Build    | Vite+                                                        |
+| Database | SQLite (local default), PostgreSQL (Docker image)            |
+| Media    | Spatie Media Library, Spatie Image, Amazon S3                |
+| Quality  | Pest, Larastan, Laravel Pint                                 |
 
 ## 🗄 Database
 
@@ -128,6 +128,8 @@ php artisan key:generate
 php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
 ```
 
+For local development, run `php artisan queue:work database --queue=image-processing,default` alongside the app so image uploads and media conversions finish. The Docker startup script starts this worker automatically.
+
 ### Configuration
 
 Add these to `.env`:
@@ -151,8 +153,6 @@ DEMO_USER_PASSWORD=
 ```
 
 Remove the `DEMO_USER_PASSWORD` line to keep the built-in default. Role emails default to `admin@`, `staff@` and `editor@sirjanshil.com`, and can be changed with `ROLE_ADMIN_EMAIL`, `ROLE_STAFF_EMAIL` and `ROLE_EDITOR_EMAIL`.
-
-
 
 ## 👤 Author
 

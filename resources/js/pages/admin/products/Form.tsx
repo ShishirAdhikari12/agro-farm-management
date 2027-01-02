@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ImagePlus, Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import SeoFields from '@/components/admin/SeoFields';
@@ -29,6 +29,7 @@ import { Textarea } from '@/components/ui/textarea';
 import categoryRoutes from '@/routes/admin/categories';
 import productImageRoutes from '@/routes/admin/products/images';
 import productRoutes from '@/routes/admin/products';
+import { useImageUploads } from '@/hooks/use-image-uploads';
 
 type ExistingImage = {
     id: number;
@@ -63,7 +64,7 @@ type Props = {
 
 export default function Form({ product, categories, seoOnly = false }: Props) {
     const [slugEdited, setSlugEdited] = useState(Boolean(product));
-    const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+    const imageUploads = useImageUploads('product');
     const form = useForm({
         name: product?.name ?? '',
         slug: product?.slug ?? '',
@@ -78,21 +79,11 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
         seo_title: product?.seo_title ?? '',
         seo_description: product?.seo_description ?? '',
         seo_keywords: product?.seo_keywords ?? '',
-        images: [] as File[],
+        image_uploads: [] as string[],
         image_order: (product?.images ?? []).map(
             (image) => `existing:${image.id}`,
         ),
     });
-
-    useEffect(() => {
-        const previews = form.data.images.map((file) =>
-            URL.createObjectURL(file),
-        );
-        setImagePreviews(previews);
-
-        return () =>
-            previews.forEach((preview) => URL.revokeObjectURL(preview));
-    }, [form.data.images]);
 
     const imageGalleryItems: SortableImageItem[] =
         form.data.image_order.flatMap<SortableImageItem>((token) => {
@@ -116,15 +107,18 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
             }
 
             if (type === 'upload') {
-                const index = Number(identifier);
-                const preview = imagePreviews[index];
+                const upload = imageUploads.items.find(
+                    (item) => item.key === identifier,
+                );
 
-                return preview
+                return upload
                     ? [
                           {
                               token,
-                              src: preview,
-                              alt: `New product image ${index + 1}`,
+                              src: upload.processedUrl ?? upload.previewUrl,
+                              alt: upload.file.name,
+                              status: upload.status,
+                              error: upload.error,
                           },
                       ]
                     : [];
@@ -134,12 +128,27 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
         });
 
     function submit(status = form.data.status) {
+        if (imageUploads.hasPending || imageUploads.hasErrors) {
+            return;
+        }
+
         const url = product
             ? productRoutes.update({ product: product.id }).url
             : productRoutes.store().url;
 
         form.transform((data) => ({
             ...data,
+            image_uploads: imageUploads.readyIds,
+            image_order: data.image_order.map((token) => {
+                const [type, identifier] = token.split(':');
+                const stagedUpload = imageUploads.items.find(
+                    (item) => item.key === identifier,
+                );
+
+                return type === 'upload' && stagedUpload?.uploadId
+                    ? `upload:${stagedUpload.uploadId}`
+                    : token;
+            }),
             status,
             ...(product ? { _method: 'put' } : {}),
         }));
@@ -171,6 +180,15 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                 },
             );
         }
+    }
+
+    function removeStagedImage(token: string) {
+        const key = token.slice('upload:'.length);
+        imageUploads.removeItem(key);
+        form.setData(
+            'image_order',
+            form.data.image_order.filter((item) => item !== token),
+        );
     }
 
     if (seoOnly && product) {
@@ -318,10 +336,11 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                                             Product images
                                         </h2>
                                         <p className="text-xs text-muted-foreground">
-                                            Images are optimized to medium and
-                                            thumbnail sizes when uploaded. Drag
-                                            images to reorder; the first image
-                                            is the primary thumbnail.
+                                            Each image is optimized in the
+                                            background as soon as it is
+                                            selected. Drag images to reorder;
+                                            the first image is the primary
+                                            thumbnail.
                                         </p>
                                     </div>
                                     <SortableImageGallery
@@ -333,6 +352,7 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                                             )
                                         }
                                         onDelete={removeImage}
+                                        onRemove={removeStagedImage}
                                     />
                                     <Label
                                         htmlFor="images"
@@ -354,27 +374,29 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                                             const selectedFiles = Array.from(
                                                 event.currentTarget.files ?? [],
                                             );
-                                            const firstUploadIndex =
-                                                form.data.images.length;
+                                            const keys =
+                                                imageUploads.addFiles(
+                                                    selectedFiles,
+                                                );
 
-                                            form.setData({
-                                                ...form.data,
-                                                images: [
-                                                    ...form.data.images,
-                                                    ...selectedFiles,
-                                                ],
-                                                image_order: [
-                                                    ...form.data.image_order,
-                                                    ...selectedFiles.map(
-                                                        (_, index) =>
-                                                            `upload:${firstUploadIndex + index}`,
-                                                    ),
-                                                ],
-                                            });
+                                            form.setData('image_order', [
+                                                ...form.data.image_order,
+                                                ...keys.map(
+                                                    (key) => `upload:${key}`,
+                                                ),
+                                            ]);
                                             event.currentTarget.value = '';
                                         }}
                                     />
-                                    <InputError message={form.errors.images} />
+                                    {imageUploads.hasPending && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Uploading and processing each
+                                            selected image...
+                                        </p>
+                                    )}
+                                    <InputError
+                                        message={form.errors.image_uploads}
+                                    />
                                 </section>
                             </CardContent>
                         </Card>
@@ -565,14 +587,22 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    disabled={form.processing}
+                                    disabled={
+                                        form.processing ||
+                                        imageUploads.hasPending ||
+                                        imageUploads.hasErrors
+                                    }
                                     onClick={() => submit('draft')}
                                 >
                                     Save draft
                                 </Button>
                                 <Button
                                     type="button"
-                                    disabled={form.processing}
+                                    disabled={
+                                        form.processing ||
+                                        imageUploads.hasPending ||
+                                        imageUploads.hasErrors
+                                    }
                                     onClick={() => submit('published')}
                                 >
                                     {form.processing
@@ -580,7 +610,7 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                                         : 'Publish product'}
                                 </Button>
                             </div>
-                            <InputError message={form.errors.images} />
+                            <InputError message={form.errors.image_uploads} />
                         </CardContent>
                     </Card>
                 </form>

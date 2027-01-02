@@ -99,13 +99,13 @@ class SiteSetting extends Model implements HasMedia
                 }
 
                 $srcset = [];
-                $smallPath = pathinfo($path, PATHINFO_DIRNAME) . '/' . pathinfo($path, PATHINFO_FILENAME) . '-small.webp';
+                $smallPath = pathinfo($path, PATHINFO_DIRNAME).'/'.pathinfo($path, PATHINFO_FILENAME).'-small.webp';
 
                 if (Storage::disk('public')->exists($smallPath)) {
-                    $srcset[] = Storage::disk('public')->url($smallPath) . ' 640w';
+                    $srcset[] = Storage::disk('public')->url($smallPath).' 640w';
                 }
 
-                $srcset[] = Storage::disk('public')->url($path) . ' 1280w';
+                $srcset[] = Storage::disk('public')->url($path).' 1280w';
 
                 return implode(', ', $srcset);
             }
@@ -119,11 +119,11 @@ class SiteSetting extends Model implements HasMedia
             $srcset = [];
 
             if ($media->hasGeneratedConversion('hero-small')) {
-                $srcset[] = $media->getUrl('hero-small') . ' 640w';
+                $srcset[] = $media->getUrl('hero-small').' 640w';
             }
 
             if ($media->hasGeneratedConversion('hero')) {
-                $srcset[] = $media->getUrl('hero') . ' 1280w';
+                $srcset[] = $media->getUrl('hero').' 1280w';
             }
 
             return $srcset === [] ? null : implode(', ', $srcset);
@@ -138,7 +138,7 @@ class SiteSetting extends Model implements HasMedia
         $smallPath = public_path('hero-small.webp');
 
         if ($heroImage === asset('hero.webp') && is_file($smallPath)) {
-            return asset('hero-small.webp') . ' 640w, ' . $heroImage . ' 1280w';
+            return asset('hero-small.webp').' 640w, '.$heroImage.' 1280w';
         }
 
         return "{$heroImage} 1280w";
@@ -171,7 +171,6 @@ class SiteSetting extends Model implements HasMedia
         $this
             ->addMediaConversion('hero')
             ->performOnCollections('hero')
-            ->nonQueued()
             ->width(1280)
             ->format('webp')
             ->quality(60);
@@ -179,7 +178,6 @@ class SiteSetting extends Model implements HasMedia
         $this
             ->addMediaConversion('hero-small')
             ->performOnCollections('hero')
-            ->nonQueued()
             ->width(640)
             ->format('webp')
             ->quality(60);
@@ -207,21 +205,21 @@ class SiteSetting extends Model implements HasMedia
         }
 
         foreach ($preferredExtensions as $extension) {
-            $file = public_path($collection . '.' . $extension);
+            $file = public_path($collection.'.'.$extension);
 
             if (is_file($file)) {
                 return asset(basename($file));
             }
         }
 
-        $files = glob(public_path($collection . '.*')) ?: [];
+        $files = glob(public_path($collection.'.*')) ?: [];
 
         foreach ($files as $file) {
             $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
 
             if (
-                !is_file($file)
-                || ($limitToPreferredExtensions && !in_array($extension, $preferredExtensions, true))
+                ! is_file($file)
+                || ($limitToPreferredExtensions && ! in_array($extension, $preferredExtensions, true))
             ) {
                 continue;
             }

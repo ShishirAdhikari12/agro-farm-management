@@ -67,10 +67,10 @@ class SaveProductRequest extends FormRequest
             'featured' => ['sometimes', 'boolean'],
             'status' => ['required', Rule::in(['draft', 'published', 'archived'])],
             ...$seoRules,
-            'images' => ['sometimes', 'array', 'max:12'],
-            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'image_uploads' => ['sometimes', 'array', 'max:12'],
+            'image_uploads.*' => ['required', 'uuid'],
             'image_order' => ['sometimes', 'array'],
-            'image_order.*' => ['required', 'string', 'regex:/^(existing|upload):[0-9]+$/'],
+            'image_order.*' => ['required', 'string', 'regex:/^(existing:[0-9]+|upload:[0-9a-fA-F-]{36})$/'],
         ];
     }
 }

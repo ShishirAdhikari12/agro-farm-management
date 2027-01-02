@@ -99,8 +99,15 @@ test('admin product results paginate twenty records at a time', function () {
 });
 
 test('admin can update and delete a product', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $user = User::factory()->create();
+    $this->actingAs($user);
+    $imageUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->image('product-parent-delete.jpg', 800, 600),
+        'product',
+    );
     $product = Product::factory()->create([
         'name' => 'Original product',
         'slug' => 'original-product',
@@ -108,16 +115,16 @@ test('admin can update and delete a product', function () {
         'published_at' => now(),
     ]);
 
-    $this->actingAs($user)
-        ->post(route('admin.products.update', $product), [
-            'name' => 'Updated product',
-            'slug' => 'updated-product',
-            'availability_status' => 'limited',
-            'status' => 'archived',
-            'featured' => true,
-            'images' => [UploadedFile::fake()->image('product-parent-delete.jpg', 800, 600)],
-            '_method' => 'put',
-        ])
+    $this->post(route('admin.products.update', $product), [
+        'name' => 'Updated product',
+        'slug' => 'updated-product',
+        'availability_status' => 'limited',
+        'status' => 'archived',
+        'featured' => true,
+        'image_uploads' => [$imageUploadId],
+        'image_order' => ['upload:'.$imageUploadId],
+        '_method' => 'put',
+    ])
         ->assertRedirect(route('admin.products.index'));
 
     $this->assertDatabaseHas('products', [
@@ -139,7 +146,7 @@ test('admin can update and delete a product', function () {
     $this->assertSoftDeleted('products', ['id' => $product->id]);
     $this->assertDatabaseMissing('product_images', ['id' => $image->id]);
     $this->assertDatabaseMissing('media', ['id' => $media->id]);
-    expect(Storage::disk('public')->allFiles())->toBe([]);
+    expect(Storage::disk('s3')->allFiles())->toBe([]);
 });
 
 test('public products show only published results matching search and category', function () {
@@ -277,19 +284,25 @@ test('public visitors cannot view a draft product', function () {
 });
 
 test('product images are stored as optimized medium and thumbnail webp files', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $user = User::factory()->create();
+    $this->actingAs($user);
     $uploads = [
         UploadedFile::fake()->image('farm-produce-first.jpg', 2000, 1500),
         UploadedFile::fake()->image('farm-produce-second.jpg', 2000, 1500),
     ];
+    $uploadIds = array_map(
+        fn (UploadedFile $upload): string => stageImageForTest($this, $upload, 'product'),
+        $uploads,
+    );
 
-    $this->actingAs($user)->post(route('admin.products.store'), [
+    $this->post(route('admin.products.store'), [
         'name' => 'Seasonal produce',
         'slug' => 'seasonal-produce',
         'availability_status' => 'available',
         'status' => 'draft',
-        'images' => $uploads,
+        'image_uploads' => $uploadIds,
     ])->assertRedirect(route('admin.products.index'));
 
     $images = ProductImage::query()->with('media')->get();
@@ -310,31 +323,38 @@ test('product images are stored as optimized medium and thumbnail webp files', f
         expect(getimagesize($media->getPath('thumbnail')))->toMatchArray([0 => 320, 1 => 240]);
     }
 
-    $storedFiles = Storage::disk('public')->allFiles();
+    $storedFiles = Storage::disk('s3')->allFiles();
     expect($storedFiles)->toHaveCount(10);
     expect(implode(' ', $storedFiles))->not->toContain('farm-produce-first');
     expect(implode(' ', $storedFiles))->not->toContain('farm-produce-second');
 });
 
 test('admin can reorder product images and update catalog thumbnails', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $user = User::factory()->create();
+    $this->actingAs($user);
     $product = Product::factory()->create([
         'featured' => true,
         'status' => 'published',
     ]);
+    $uploads = [
+        UploadedFile::fake()->image('product-first.jpg', 800, 600),
+        UploadedFile::fake()->image('product-second.jpg', 1200, 900),
+    ];
+    $uploadIds = array_map(
+        fn (UploadedFile $upload): string => stageImageForTest($this, $upload, 'product'),
+        $uploads,
+    );
 
-    $this->actingAs($user)->post(route('admin.products.update', $product), [
+    $this->post(route('admin.products.update', $product), [
         'name' => $product->name,
         'slug' => $product->slug,
         'availability_status' => $product->availability_status,
         'featured' => true,
         'status' => $product->status,
-        'images' => [
-            UploadedFile::fake()->image('product-first.jpg', 800, 600),
-            UploadedFile::fake()->image('product-second.jpg', 1200, 900),
-        ],
-        'image_order' => ['upload:1', 'upload:0'],
+        'image_uploads' => $uploadIds,
+        'image_order' => ['upload:'.$uploadIds[1], 'upload:'.$uploadIds[0]],
         '_method' => 'put',
     ])->assertRedirect(route('admin.products.index'));
 
@@ -385,16 +405,24 @@ test('admin can reorder product images and update catalog thumbnails', function 
 });
 
 test('admin can completely delete a product image', function () {
-    Storage::fake('public');
+    Storage::fake('local');
+    Storage::fake('s3');
     $user = User::factory()->create();
     $product = Product::factory()->create();
+    $this->actingAs($user);
+    $imageUploadId = stageImageForTest(
+        $this,
+        UploadedFile::fake()->image('product-image.jpg', 800, 600),
+        'product',
+    );
 
-    $this->actingAs($user)->post(route('admin.products.update', $product), [
+    $this->post(route('admin.products.update', $product), [
         'name' => $product->name,
         'slug' => $product->slug,
         'availability_status' => $product->availability_status,
         'status' => $product->status,
-        'images' => [UploadedFile::fake()->image('product-image.jpg', 800, 600)],
+        'image_uploads' => [$imageUploadId],
+        'image_order' => ['upload:'.$imageUploadId],
         '_method' => 'put',
     ])->assertRedirect(route('admin.products.index'));
 
@@ -410,5 +438,5 @@ test('admin can completely delete a product image', function () {
 
     $this->assertDatabaseMissing('product_images', ['id' => $image->id]);
     $this->assertDatabaseMissing('media', ['id' => $media->id]);
-    expect(Storage::disk('public')->allFiles())->toBe([]);
+    expect(Storage::disk('s3')->allFiles())->toBe([]);
 });
