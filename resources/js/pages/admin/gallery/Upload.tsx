@@ -204,6 +204,20 @@ export default function Upload() {
                                             : ''}
                                     </p>
                                 )}
+                                {selectedImage?.status === 'error' && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="w-fit border-destructive text-destructive"
+                                        onClick={() =>
+                                            imageUploads.retry(
+                                                selectedImage.key,
+                                            )
+                                        }
+                                    >
+                                        Retry upload
+                                    </Button>
+                                )}
                             </div>
                         </CardContent>
                     </Card>

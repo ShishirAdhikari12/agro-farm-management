@@ -18,6 +18,7 @@ type Props = {
     onReorder: (items: SortableImageItem[]) => void;
     onDelete: (imageId: number) => void;
     onRemove?: (token: string) => void;
+    onRetry?: (token: string) => void;
 };
 
 export default function SortableImageGallery({
@@ -25,6 +26,7 @@ export default function SortableImageGallery({
     onReorder,
     onDelete,
     onRemove,
+    onRetry,
 }: Props) {
     const [draggedToken, setDraggedToken] = useState<string | null>(null);
     const draggedTokenRef = useRef<string | null>(null);
@@ -90,9 +92,9 @@ export default function SortableImageGallery({
                 const existingId = item.existingId;
 
                 return (
-                    <div key={item.token} className="flex w-28 flex-col gap-1">
+                    <div key={item.token} className="flex w-36 flex-col gap-1">
                         <div
-                            className={`group relative size-20 cursor-grab rounded-md border-2 active:cursor-grabbing ${
+                            className={`group relative size-32 cursor-grab rounded-md border-2 active:cursor-grabbing ${
                                 item.status === 'error'
                                     ? 'border-destructive ring-2 ring-destructive/30'
                                     : 'border-transparent'
@@ -120,7 +122,7 @@ export default function SortableImageGallery({
                                 imgProps={{ className: 'object-cover' }}
                                 fallback={
                                     item.fallback ?? (
-                                        <div className="size-20 rounded-md bg-sidebar-accent" />
+                                        <div className="size-32 rounded-md bg-sidebar-accent" />
                                     )
                                 }
                             />
@@ -210,6 +212,17 @@ export default function SortableImageGallery({
                             <p className="text-xs break-words text-destructive">
                                 {item.alt}: {item.error}
                             </p>
+                        )}
+                        {item.status === 'error' && onRetry && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="border-destructive text-destructive"
+                                onClick={() => onRetry(item.token)}
+                            >
+                                Retry upload
+                            </Button>
                         )}
                     </div>
                 );

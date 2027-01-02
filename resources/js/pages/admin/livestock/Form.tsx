@@ -492,6 +492,11 @@ export default function Form({
                                     }
                                     onDelete={removeImage}
                                     onRemove={removeStagedImage}
+                                    onRetry={(token) =>
+                                        imageUploads.retry(
+                                            token.slice('upload:'.length),
+                                        )
+                                    }
                                 />
                                 <Label
                                     htmlFor="images"

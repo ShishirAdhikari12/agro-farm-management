@@ -264,6 +264,21 @@ export default function Form({ testimonial }: Props) {
                                             : ''}
                                     </p>
                                 )}
+                                {selectedPhoto?.status === 'error' && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="w-fit border-destructive text-destructive"
+                                        onClick={() =>
+                                            photoUploads.retry(
+                                                selectedPhoto.key,
+                                            )
+                                        }
+                                    >
+                                        Retry upload
+                                    </Button>
+                                )}
                             </div>
                             {testimonial?.photo_url && (
                                 <div className="flex items-center gap-3">

@@ -479,6 +479,21 @@ export default function Form({ post }: Props) {
                                         {selectedImage.error && (
                                             <p>{selectedImage.error}</p>
                                         )}
+                                        {selectedImage.status === 'error' && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                className="mt-2 border-destructive text-destructive"
+                                                onClick={() =>
+                                                    imageUploads.retry(
+                                                        selectedImage.key,
+                                                    )
+                                                }
+                                            >
+                                                Retry upload
+                                            </Button>
+                                        )}
                                     </div>
                                 )}
                                 <div className="grid gap-2">

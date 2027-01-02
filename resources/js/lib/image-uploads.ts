@@ -23,6 +23,9 @@ type UploadStatusResponse = {
     url: string | null;
 };
 
+const SERVER_ERROR_MESSAGE =
+    'Image upload is temporarily unavailable. Please try again.';
+
 function firstValidationError(value: unknown): string | null {
     if (
         typeof value !== 'object' ||
@@ -122,6 +125,10 @@ export async function uploadImage(
     });
 
     if (!uploadResponse.ok) {
+        if (uploadResponse.status >= 500) {
+            throw new Error(SERVER_ERROR_MESSAGE);
+        }
+
         const body = await responseJson(uploadResponse);
         throw new Error(
             firstValidationError(body) ??
@@ -151,6 +158,10 @@ export async function uploadImage(
         );
 
         if (!statusResponse.ok) {
+            if (statusResponse.status >= 500) {
+                throw new Error(SERVER_ERROR_MESSAGE);
+            }
+
             const body = await responseJson(statusResponse);
             throw new Error(
                 responseMessage(body) ??

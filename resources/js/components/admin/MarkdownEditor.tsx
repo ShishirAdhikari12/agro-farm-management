@@ -71,6 +71,7 @@ export default function MarkdownEditor({
     const [uploadingImage, setUploadingImage] = useState(false);
     const [imageError, setImageError] = useState<string | null>(null);
     const [imageUploadName, setImageUploadName] = useState<string | null>(null);
+    const [failedImageFile, setFailedImageFile] = useState<File | null>(null);
     const [imageUploadStatus, setImageUploadStatus] = useState<
         'uploading' | 'processing' | 'ready' | null
     >(null);
@@ -152,6 +153,7 @@ export default function MarkdownEditor({
         }
 
         if (!isSafeUrl(url)) {
+            setFailedImageFile(null);
             setImageError(
                 'Use an internal path, email address, phone link, or http(s) URL.',
             );
@@ -159,6 +161,7 @@ export default function MarkdownEditor({
             return;
         }
 
+        setFailedImageFile(null);
         setImageError(null);
         insertText(`[${label}](${url})`);
     }
@@ -171,6 +174,7 @@ export default function MarkdownEditor({
         }
 
         if (!/^(https?:\/\/|\/(?!\/))/i.test(url)) {
+            setFailedImageFile(null);
             setImageError(
                 'Use an internal image path or an http(s) image URL.',
             );
@@ -178,6 +182,7 @@ export default function MarkdownEditor({
             return;
         }
 
+        setFailedImageFile(null);
         const alt = window.prompt('Describe the image for accessibility') || '';
         setImageError(null);
         insertText(`![${alt}](${url})`);
@@ -205,6 +210,7 @@ export default function MarkdownEditor({
         }
 
         setUploadingImage(true);
+        setFailedImageFile(null);
         setImageError(null);
         setImageUploadName(file.name);
         setImageUploadStatus('uploading');
@@ -235,6 +241,7 @@ export default function MarkdownEditor({
                     firstValidationError(body) ??
                         'The image could not be validated.',
                 );
+                setFailedImageFile(file);
 
                 return;
             }
@@ -250,6 +257,7 @@ export default function MarkdownEditor({
                         : 'Demo accounts cannot upload images or save changes.';
 
                 toast.warning(message);
+                setFailedImageFile(file);
 
                 return;
             }
@@ -277,6 +285,7 @@ export default function MarkdownEditor({
                 uploadError instanceof Error
                     ? uploadError.message
                     : 'Image upload failed. Try again.';
+            setFailedImageFile(file);
             if (message.includes('Demo accounts are read-only')) {
                 toast.warning(message);
             }
@@ -394,6 +403,19 @@ export default function MarkdownEditor({
                             {imageUploadStatus && ` — ${imageUploadStatus}`}
                             {imageError && ` — ${imageError}`}
                         </p>
+                    )}
+                    {failedImageFile && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="mt-1 border-destructive text-destructive"
+                            onClick={() =>
+                                void uploadContentImage(failedImageFile)
+                            }
+                        >
+                            Retry upload
+                        </Button>
                     )}
                 </div>
                 <input

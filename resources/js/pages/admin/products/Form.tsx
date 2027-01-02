@@ -353,6 +353,11 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                                         }
                                         onDelete={removeImage}
                                         onRemove={removeStagedImage}
+                                        onRetry={(token) =>
+                                            imageUploads.retry(
+                                                token.slice('upload:'.length),
+                                            )
+                                        }
                                     />
                                     <Label
                                         htmlFor="images"

@@ -31,6 +31,35 @@ export function useImageUploads(purpose: ImageUploadPurpose) {
         );
     }
 
+    function startUpload(item: ImageUploadItem) {
+        updateItem(item.key, {
+            status: 'uploading',
+            error: null,
+            uploadId: null,
+            processedUrl: null,
+        });
+
+        void uploadImage(item.file, purpose, () =>
+            updateItem(item.key, { status: 'processing' }),
+        )
+            .then(({ id, url }) => {
+                updateItem(item.key, {
+                    uploadId: id,
+                    processedUrl: url,
+                    status: 'ready',
+                });
+            })
+            .catch((error: unknown) => {
+                updateItem(item.key, {
+                    status: 'error',
+                    error:
+                        error instanceof Error
+                            ? error.message
+                            : 'Image upload failed. Try again.',
+                });
+            });
+    }
+
     function addFiles(files: File[]): string[] {
         const newItems = files.map((file): ImageUploadItem => {
             const previewUrl = URL.createObjectURL(file);
@@ -50,28 +79,17 @@ export function useImageUploads(purpose: ImageUploadPurpose) {
         setItems((current) => [...current, ...newItems]);
 
         newItems.forEach((item) => {
-            void uploadImage(item.file, purpose, () =>
-                updateItem(item.key, { status: 'processing' }),
-            )
-                .then(({ id, url }) => {
-                    updateItem(item.key, {
-                        uploadId: id,
-                        processedUrl: url,
-                        status: 'ready',
-                    });
-                })
-                .catch((error: unknown) => {
-                    updateItem(item.key, {
-                        status: 'error',
-                        error:
-                            error instanceof Error
-                                ? error.message
-                                : 'Image upload failed. Try again.',
-                    });
-                });
+            startUpload(item);
         });
 
         return newItems.map((item) => item.key);
+    }
+
+    function retry(key: string) {
+        const item = items.find((candidate) => candidate.key === key);
+        if (item?.status === 'error') {
+            startUpload(item);
+        }
     }
 
     function removeItem(key: string) {
@@ -106,6 +124,7 @@ export function useImageUploads(purpose: ImageUploadPurpose) {
         removeItem,
         clear,
         replace,
+        retry,
         hasPending: items.some(
             (item) =>
                 item.status === 'uploading' || item.status === 'processing',

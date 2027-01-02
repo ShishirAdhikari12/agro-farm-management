@@ -88,6 +88,7 @@ type ImageUploadFieldProps = {
     error?: string;
     useDatabase: boolean;
     onFileChange: (file: File | null) => void;
+    onRetry: () => void;
     onSourceChange: (useDatabase: boolean) => void;
 };
 
@@ -106,6 +107,7 @@ function ImageUploadField({
     error,
     useDatabase,
     onFileChange,
+    onRetry,
     onSourceChange,
 }: ImageUploadFieldProps) {
     const inputRef = useRef<HTMLInputElement>(null);
@@ -222,6 +224,17 @@ function ImageUploadField({
                         {file.file.name}: {file.status}
                         {file.error ? ` — ${file.error}` : ''}
                     </p>
+                )}
+                {file?.status === 'error' && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="w-fit border-destructive text-destructive"
+                        onClick={onRetry}
+                    >
+                        Retry upload
+                    </Button>
                 )}
 
                 <ImageSourceToggle
@@ -379,6 +392,13 @@ export default function Edit({ siteSettings }: Props) {
                                     logoUploads.replace(file);
                                     form.clearErrors('logo_upload_id');
                                 }}
+                                onRetry={() => {
+                                    const file = logoUploads.items[0];
+                                    if (file) {
+                                        logoUploads.retry(file.key);
+                                        form.clearErrors('logo_upload_id');
+                                    }
+                                }}
                                 onSourceChange={(useDatabase) =>
                                     form.setData(
                                         'use_database_logo',
@@ -412,6 +432,13 @@ export default function Edit({ siteSettings }: Props) {
                                 onFileChange={(file) => {
                                     faviconUploads.replace(file);
                                     form.clearErrors('favicon_upload_id');
+                                }}
+                                onRetry={() => {
+                                    const file = faviconUploads.items[0];
+                                    if (file) {
+                                        faviconUploads.retry(file.key);
+                                        form.clearErrors('favicon_upload_id');
+                                    }
                                 }}
                                 onSourceChange={(useDatabase) =>
                                     form.setData(
@@ -497,6 +524,15 @@ export default function Edit({ siteSettings }: Props) {
                                 onFileChange={(file) => {
                                     heroUploads.replace(file);
                                     form.clearErrors('hero_image_upload_id');
+                                }}
+                                onRetry={() => {
+                                    const file = heroUploads.items[0];
+                                    if (file) {
+                                        heroUploads.retry(file.key);
+                                        form.clearErrors(
+                                            'hero_image_upload_id',
+                                        );
+                                    }
                                 }}
                                 onSourceChange={(useDatabase) =>
                                     form.setData(
