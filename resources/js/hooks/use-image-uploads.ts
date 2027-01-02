@@ -7,11 +7,15 @@ export type ImageUploadItem = {
     previewUrl: string;
     processedUrl: string | null;
     uploadId: string | null;
+    attachedImageId: number | null;
     status: 'uploading' | 'processing' | 'ready' | 'error';
     error: string | null;
 };
 
-export function useImageUploads(purpose: ImageUploadPurpose) {
+export function useImageUploads(
+    purpose: ImageUploadPurpose,
+    targetId?: number,
+) {
     const [items, setItems] = useState<ImageUploadItem[]>([]);
     const previewUrls = useRef(new Set<string>());
 
@@ -39,13 +43,17 @@ export function useImageUploads(purpose: ImageUploadPurpose) {
             processedUrl: null,
         });
 
-        void uploadImage(item.file, purpose, () =>
-            updateItem(item.key, { status: 'processing' }),
+        void uploadImage(
+            item.file,
+            purpose,
+            () => updateItem(item.key, { status: 'processing' }),
+            targetId,
         )
-            .then(({ id, url }) => {
+            .then(({ id, url, attachedImageId }) => {
                 updateItem(item.key, {
                     uploadId: id,
                     processedUrl: url,
+                    attachedImageId,
                     status: 'ready',
                 });
             })
@@ -71,6 +79,7 @@ export function useImageUploads(purpose: ImageUploadPurpose) {
                 previewUrl,
                 processedUrl: null,
                 uploadId: null,
+                attachedImageId: null,
                 status: 'uploading',
                 error: null,
             };
@@ -131,7 +140,11 @@ export function useImageUploads(purpose: ImageUploadPurpose) {
         ),
         hasErrors: items.some((item) => item.status === 'error'),
         readyIds: items.flatMap((item) =>
-            item.status === 'ready' && item.uploadId ? [item.uploadId] : [],
+            item.status === 'ready' &&
+            item.uploadId &&
+            item.attachedImageId === null
+                ? [item.uploadId]
+                : [],
         ),
     };
 }

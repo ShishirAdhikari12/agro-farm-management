@@ -2,8 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\Livestock;
+use App\Models\LivestockImage;
+use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\TemporaryImageUpload;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -73,6 +78,181 @@ class TemporaryImageUploadService
         $upload->delete();
 
         return $media;
+    }
+
+    public function attachToCatalogRecord(string $uploadId): bool
+    {
+        $initialUpload = TemporaryImageUpload::query()->find($uploadId);
+
+        if (
+            $initialUpload === null
+            || $initialUpload->target_type === null
+            || $initialUpload->target_id === null
+        ) {
+            return false;
+        }
+
+        $targetType = $initialUpload->target_type;
+        $targetId = $initialUpload->target_id;
+        $stagedFiles = DB::transaction(function () use ($uploadId, $targetType, $targetId): ?array {
+            if ($targetType === 'product') {
+                $product = Product::query()->lockForUpdate()->findOrFail($targetId);
+            } elseif ($targetType === 'livestock') {
+                $livestock = Livestock::query()->lockForUpdate()->findOrFail($targetId);
+            } else {
+                throw new RuntimeException('The image upload target is invalid.');
+            }
+
+            $upload = TemporaryImageUpload::query()
+                ->lockForUpdate()
+                ->find($uploadId);
+
+            if (
+                $upload === null
+                || $upload->status !== 'processing'
+                || $upload->target_type === null
+                || $upload->target_id === null
+                || $upload->target_type !== $targetType
+                || $upload->target_id !== $targetId
+                || $upload->processed_disk !== 's3'
+                || $upload->processed_path === null
+            ) {
+                return null;
+            }
+
+            $image = $targetType === 'product'
+                ? $this->productImageForUpload($upload, $product)
+                : $this->livestockImageForUpload($upload, $livestock);
+            $media = $image->getFirstMedia('images')
+                ?? $image
+                    ->addMediaFromDisk($upload->processed_path, 's3')
+                    ->usingFileName('medium.webp')
+                    ->toMediaCollection('images');
+
+            $image->update(['image_path' => $media->getPathRelativeToRoot()]);
+            $stagedFiles = [
+                'processed_path' => $upload->processed_path,
+                'small_path' => $upload->small_path,
+            ];
+            $upload->update([
+                'status' => 'ready',
+                'result_url' => $media->getUrl(),
+                'processed_disk' => null,
+                'processed_path' => null,
+                'small_path' => null,
+                'consumed_at' => now(),
+            ]);
+
+            return $stagedFiles;
+        });
+
+        if ($stagedFiles === null) {
+            return false;
+        }
+
+        Storage::disk('s3')->delete($stagedFiles['processed_path']);
+
+        if ($stagedFiles['small_path'] !== null) {
+            Storage::disk('s3')->delete($stagedFiles['small_path']);
+        }
+
+        return true;
+    }
+
+    public function deleteAllCatalogImages(string $targetType, int $targetId): int
+    {
+        if (! in_array($targetType, ['product', 'livestock'], true)) {
+            throw new RuntimeException('The image upload target is invalid.');
+        }
+
+        [$deletedCount, $stagedFiles] = DB::transaction(function () use ($targetType, $targetId): array {
+            if ($targetType === 'product') {
+                $target = Product::query()->lockForUpdate()->findOrFail($targetId);
+            } else {
+                $target = Livestock::query()->lockForUpdate()->findOrFail($targetId);
+            }
+
+            $uploads = TemporaryImageUpload::query()
+                ->where('target_type', $targetType)
+                ->where('target_id', $targetId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $stagedFiles = $uploads->map(fn (TemporaryImageUpload $upload): array => [
+                'source_path' => $upload->source_path,
+                'processed_disk' => $upload->processed_disk,
+                'processed_path' => $upload->processed_path,
+                'small_path' => $upload->small_path,
+            ])->all();
+
+            $images = $target->images()->get();
+
+            foreach ($images as $image) {
+                $image->delete();
+            }
+
+            TemporaryImageUpload::query()
+                ->whereKey($uploads->modelKeys())
+                ->delete();
+
+            return [$images->count(), $stagedFiles];
+        });
+
+        foreach ($stagedFiles as $stagedFile) {
+            Storage::disk('local')->delete($stagedFile['source_path']);
+
+            if ($stagedFile['processed_disk'] !== null && $stagedFile['processed_path'] !== null) {
+                Storage::disk($stagedFile['processed_disk'])->delete($stagedFile['processed_path']);
+            }
+
+            if ($stagedFile['small_path'] !== null) {
+                Storage::disk('s3')->delete($stagedFile['small_path']);
+            }
+        }
+
+        return $deletedCount;
+    }
+
+    private function productImageForUpload(
+        TemporaryImageUpload $upload,
+        Product $product,
+    ): ProductImage {
+        $image = $upload->target_image_id === null
+            ? null
+            : $product->images()->lockForUpdate()->find($upload->target_image_id);
+
+        if ($image === null) {
+            $sortOrder = (int) ($product->images()->max('sort_order') ?? -1) + 1;
+            $image = $product->images()->create([
+                'image_path' => '',
+                'sort_order' => $sortOrder,
+            ]);
+            $upload->update(['target_image_id' => $image->getKey()]);
+        }
+
+        return $image;
+    }
+
+    private function livestockImageForUpload(
+        TemporaryImageUpload $upload,
+        Livestock $livestock,
+    ): LivestockImage {
+        $image = $upload->target_image_id === null
+            ? null
+            : $livestock->images()->lockForUpdate()->find($upload->target_image_id);
+
+        if ($image === null) {
+            $sortOrder = (int) ($livestock->images()->max('sort_order') ?? -1) + 1;
+            $image = $livestock->images()->create([
+                'image_path' => '',
+                'alt_text' => $livestock->name,
+                'sort_order' => $sortOrder,
+            ]);
+            $upload->update(['target_image_id' => $image->getKey()]);
+        }
+
+        return $image;
     }
 
     /**

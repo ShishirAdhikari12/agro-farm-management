@@ -32,6 +32,19 @@ class StoreTemporaryImageUploadRequest extends FormRequest
     public function rules(): array
     {
         $purpose = $this->input('purpose');
+        $targetRules = match ($purpose) {
+            'product' => [
+                'nullable',
+                'integer',
+                Rule::exists('products', 'id')->whereNull('deleted_at'),
+            ],
+            'livestock' => [
+                'nullable',
+                'integer',
+                Rule::exists('livestocks', 'id')->whereNull('deleted_at'),
+            ],
+            default => ['prohibited'],
+        };
         $maximumSize = match ($purpose) {
             'testimonial' => 5120,
             'site-logo' => 2048,
@@ -66,6 +79,7 @@ class StoreTemporaryImageUploadRequest extends FormRequest
                 'site-favicon',
                 'site-hero',
             ])],
+            'target_id' => $targetRules,
             'image' => $imageRules,
         ];
     }

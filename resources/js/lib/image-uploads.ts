@@ -21,6 +21,7 @@ type UploadStatusResponse = {
     status: UploadStatus;
     error: string | null;
     url: string | null;
+    attached_image_id: number | null;
 };
 
 const SERVER_ERROR_MESSAGE =
@@ -90,6 +91,9 @@ function isUploadStatusResponse(value: unknown): value is UploadStatusResponse {
             value.status === 'failed') &&
         'url' in value &&
         (typeof value.url === 'string' || value.url === null) &&
+        'attached_image_id' in value &&
+        (typeof value.attached_image_id === 'number' ||
+            value.attached_image_id === null) &&
         'error' in value &&
         (typeof value.error === 'string' || value.error === null)
     );
@@ -99,7 +103,12 @@ export async function uploadImage(
     file: File,
     purpose: ImageUploadPurpose,
     onProcessing: () => void,
-): Promise<{ id: string; url: string | null }> {
+    targetId?: number,
+): Promise<{
+    id: string;
+    url: string | null;
+    attachedImageId: number | null;
+}> {
     const csrfToken = document.querySelector<HTMLMetaElement>(
         'meta[name="csrf-token"]',
     )?.content;
@@ -113,6 +122,9 @@ export async function uploadImage(
     const formData = new FormData();
     formData.append('purpose', purpose);
     formData.append('image', file);
+    if (targetId !== undefined) {
+        formData.append('target_id', String(targetId));
+    }
 
     const uploadResponse = await fetch('/admin/image-uploads', {
         method: 'POST',
@@ -177,7 +189,11 @@ export async function uploadImage(
         }
 
         if (statusBody.status === 'ready') {
-            return { id: statusBody.id, url: statusBody.url };
+            return {
+                id: statusBody.id,
+                url: statusBody.url,
+                attachedImageId: statusBody.attached_image_id,
+            };
         }
 
         if (statusBody.status === 'failed') {

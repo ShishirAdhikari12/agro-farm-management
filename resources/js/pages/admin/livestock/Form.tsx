@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Beef, ImagePlus } from 'lucide-react';
+import { Beef, ImagePlus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -68,7 +68,8 @@ export default function Form({
     seoOnly = false,
 }: Props) {
     const [slugEdited, setSlugEdited] = useState(Boolean(livestock));
-    const imageUploads = useImageUploads('livestock');
+    const [deletingAllImages, setDeletingAllImages] = useState(false);
+    const imageUploads = useImageUploads('livestock', livestock?.id);
     const form = useForm({
         name: livestock?.name ?? '',
         slug: livestock?.slug ?? '',
@@ -129,6 +130,7 @@ export default function Form({
                     ? [
                           {
                               token,
+                              existingId: upload.attachedImageId ?? undefined,
                               src: upload.processedUrl ?? upload.previewUrl,
                               alt: upload.file.name,
                               status: upload.status,
@@ -168,7 +170,15 @@ export default function Form({
                     (item) => item.key === identifier,
                 );
 
-                return type === 'upload' && stagedUpload?.uploadId
+                if (type !== 'upload' || !stagedUpload) {
+                    return token;
+                }
+
+                if (stagedUpload.attachedImageId !== null) {
+                    return `existing:${stagedUpload.attachedImageId}`;
+                }
+
+                return stagedUpload.uploadId
                     ? `upload:${stagedUpload.uploadId}`
                     : token;
             }),
@@ -180,6 +190,10 @@ export default function Form({
 
     function removeImage(imageId: number) {
         if (livestock && window.confirm('Delete this livestock image?')) {
+            const attachedUploadKeys = imageUploads.items
+                .filter((item) => item.attachedImageId === imageId)
+                .map((item) => `upload:${item.key}`);
+
             router.delete(
                 livestockImageRoutes.destroy({
                     livestock: livestock.id,
@@ -188,10 +202,17 @@ export default function Form({
                 {
                     preserveScroll: true,
                     onSuccess: () => {
+                        imageUploads.items
+                            .filter((item) => item.attachedImageId === imageId)
+                            .forEach((item) =>
+                                imageUploads.removeItem(item.key),
+                            );
                         form.setData(
                             'image_order',
                             form.data.image_order.filter(
-                                (token) => token !== `existing:${imageId}`,
+                                (token) =>
+                                    token !== `existing:${imageId}` &&
+                                    !attachedUploadKeys.includes(token),
                             ),
                         );
                     },
@@ -206,6 +227,32 @@ export default function Form({
         form.setData(
             'image_order',
             form.data.image_order.filter((item) => item !== token),
+        );
+    }
+
+    function deleteAllImages() {
+        if (
+            !livestock ||
+            !window.confirm(
+                'Delete all livestock images and cancel any uploads still processing? This cannot be undone.',
+            )
+        ) {
+            return;
+        }
+
+        router.delete(
+            livestockImageRoutes.destroyAll({
+                livestock: livestock.id,
+            }).url,
+            {
+                preserveScroll: true,
+                onStart: () => setDeletingAllImages(true),
+                onSuccess: () => {
+                    imageUploads.clear();
+                    form.setData('image_order', []);
+                },
+                onFinish: () => setDeletingAllImages(false),
+            },
         );
     }
 
@@ -492,12 +539,30 @@ export default function Form({
                                     }
                                     onDelete={removeImage}
                                     onRemove={removeStagedImage}
+                                    preventPendingRemove={Boolean(livestock)}
                                     onRetry={(token) =>
                                         imageUploads.retry(
                                             token.slice('upload:'.length),
                                         )
                                     }
                                 />
+                                {livestock && (
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        size="sm"
+                                        disabled={
+                                            deletingAllImages ||
+                                            imageGalleryItems.length === 0
+                                        }
+                                        onClick={deleteAllImages}
+                                    >
+                                        <Trash2 aria-hidden="true" />
+                                        {deletingAllImages
+                                            ? 'Deleting images...'
+                                            : 'Delete all images'}
+                                    </Button>
+                                )}
                                 <Label
                                     htmlFor="images"
                                     className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"

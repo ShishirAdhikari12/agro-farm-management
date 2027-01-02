@@ -17,7 +17,7 @@ class PruneTemporaryImageUpload implements ShouldQueue
     {
         $upload = TemporaryImageUploadModel::query()->find($this->uploadId);
 
-        if ($upload === null || $upload->consumed_at !== null) {
+        if ($upload === null) {
             return;
         }
 

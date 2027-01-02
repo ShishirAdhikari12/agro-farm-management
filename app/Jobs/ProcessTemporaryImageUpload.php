@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\TemporaryImageUpload;
+use App\Services\TemporaryImageUploadService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Queue\Queueable;
@@ -112,12 +113,42 @@ class ProcessTemporaryImageUpload implements ShouldQueue
                 $this->putFile($s3, $smallStoragePath, $smallPath);
             }
 
-            $upload->update([
+            $updates = [
                 'processed_disk' => 's3',
                 'processed_path' => $processedPath,
                 'small_path' => $smallStoragePath,
-                'status' => 'ready',
-            ]);
+                'updated_at' => now(),
+            ];
+            if ($upload->target_type === null || $upload->target_id === null) {
+                $updates['status'] = 'ready';
+            }
+
+            $stored = TemporaryImageUpload::query()
+                ->whereKey($upload->id)
+                ->where('status', 'processing')
+                ->update($updates);
+
+            if ($stored === 0) {
+                $s3->delete($processedPath);
+                if ($smallStoragePath !== null) {
+                    $s3->delete($smallStoragePath);
+                }
+                Storage::disk('local')->delete($upload->source_path);
+
+                return;
+            }
+
+            if ($upload->target_type !== null && $upload->target_id !== null) {
+                $attached = app(TemporaryImageUploadService::class)
+                    ->attachToCatalogRecord($upload->id);
+
+                if (! $attached) {
+                    $s3->delete($processedPath);
+                    if ($smallStoragePath !== null) {
+                        $s3->delete($smallStoragePath);
+                    }
+                }
+            }
 
             Storage::disk('local')->delete($upload->source_path);
         } finally {

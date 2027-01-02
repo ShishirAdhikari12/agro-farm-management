@@ -37,6 +37,8 @@ The platform gives a farm one place to present its products and livestock, publi
 
 - Dashboard
 - Product, livestock and category management
+- Product and livestock images attach immediately after processing on existing records; new records still require Save.
+- Product and livestock edit forms can delete all attached and in-progress images.
 - Blog publishing with a Markdown editor and image uploads
 - Gallery built from new uploads or existing product, livestock and news images
 - Unified inbox for contact, product and livestock inquiries, with notes and follow-up tracking

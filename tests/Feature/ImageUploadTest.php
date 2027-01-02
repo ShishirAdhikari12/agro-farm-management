@@ -1,11 +1,14 @@
 <?php
 
 use App\Jobs\ProcessTemporaryImageUpload;
+use App\Models\Livestock;
+use App\Models\Product;
 use App\Models\TemporaryImageUpload;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 test('image processing is queued and only optimized webp data is staged in s3', function () {
     Storage::fake('local');
@@ -41,4 +44,154 @@ test('image processing is queued and only optimized webp data is staged in s3', 
 
     Storage::disk('local')->assertMissing($upload->source_path);
     expect(Storage::disk('s3')->allFiles())->toBe([$optimizedPath]);
+});
+
+test('a product image is attached after processing without saving the product form', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $product = Product::factory()->create();
+    $response = $this->actingAs($user)
+        ->postJson(route('admin.image-uploads.store'), [
+            'purpose' => 'product',
+            'target_id' => $product->id,
+            'image' => UploadedFile::fake()->image('product-photo.jpg', 1600, 1200),
+        ])
+        ->assertAccepted();
+
+    $upload = TemporaryImageUpload::query()->findOrFail($response->json('id'));
+    (new ProcessTemporaryImageUpload($upload->id))->handle();
+
+    $upload->refresh();
+    $image = $product->images()->firstOrFail();
+
+    expect($upload->status)->toBe('ready')
+        ->and($upload->target_image_id)->toBe($image->id)
+        ->and($upload->consumed_at)->not->toBeNull()
+        ->and($upload->result_url)->toBeString()
+        ->and($image->getFirstMedia('images'))->not->toBeNull();
+
+    $this->actingAs($user)
+        ->getJson(route('admin.image-uploads.show', $upload))
+        ->assertOk()
+        ->assertJson([
+            'status' => 'ready',
+            'attached_image_id' => $image->id,
+            'url' => $upload->result_url,
+        ]);
+});
+
+test('a livestock image is attached after processing without saving the livestock form', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $livestock = Livestock::factory()->create();
+    $response = $this->actingAs($user)
+        ->postJson(route('admin.image-uploads.store'), [
+            'purpose' => 'livestock',
+            'target_id' => $livestock->id,
+            'image' => UploadedFile::fake()->image('livestock-photo.jpg', 1600, 1200),
+        ])
+        ->assertAccepted();
+
+    $upload = TemporaryImageUpload::query()->findOrFail($response->json('id'));
+    (new ProcessTemporaryImageUpload($upload->id))->handle();
+
+    $upload->refresh();
+    $image = $livestock->images()->firstOrFail();
+
+    expect($upload->status)->toBe('ready')
+        ->and($upload->target_image_id)->toBe($image->id)
+        ->and($upload->consumed_at)->not->toBeNull()
+        ->and($upload->result_url)->toBeString()
+        ->and($image->getFirstMedia('images'))->not->toBeNull();
+});
+
+test('deleting all product images also cancels processing uploads', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $product = Product::factory()->create();
+    $image = $product->images()->create([
+        'image_path' => '',
+        'sort_order' => 0,
+    ]);
+    $image->addMedia(UploadedFile::fake()->image('saved-product.jpg'))
+        ->toMediaCollection('images');
+
+    $sourcePath = UploadedFile::fake()
+        ->image('pending-product.jpg')
+        ->storeAs('temporary-image-uploads/pending', 'original', 'local');
+    $upload = TemporaryImageUpload::query()->create([
+        'id' => (string) Str::uuid(),
+        'user_id' => $user->id,
+        'purpose' => 'product',
+        'target_type' => 'product',
+        'target_id' => $product->id,
+        'original_name' => 'pending-product.jpg',
+        'source_path' => $sourcePath,
+        'status' => 'processing',
+        'expires_at' => now()->addDay(),
+    ]);
+
+    $this->actingAs($user)
+        ->from(route('admin.products.edit', $product))
+        ->delete(route('admin.products.images.destroy-all', $product))
+        ->assertRedirect(route('admin.products.edit', $product));
+
+    (new ProcessTemporaryImageUpload($upload->id))->handle();
+
+    expect($product->images()->count())->toBe(0)
+        ->and(TemporaryImageUpload::query()->whereKey($upload->id)->exists())->toBeFalse()
+        ->and(Storage::disk('local')->allFiles())->toBe([])
+        ->and(Storage::disk('s3')->allFiles())->toBe([]);
+});
+
+test('deleting all livestock images also cancels processing uploads', function () {
+    Storage::fake('local');
+    Storage::fake('s3');
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $livestock = Livestock::factory()->create();
+    $image = $livestock->images()->create([
+        'image_path' => '',
+        'alt_text' => $livestock->name,
+        'sort_order' => 0,
+    ]);
+    $image->addMedia(UploadedFile::fake()->image('saved-livestock.jpg'))
+        ->toMediaCollection('images');
+
+    $sourcePath = UploadedFile::fake()
+        ->image('pending-livestock.jpg')
+        ->storeAs('temporary-image-uploads/pending', 'original', 'local');
+    $upload = TemporaryImageUpload::query()->create([
+        'id' => (string) Str::uuid(),
+        'user_id' => $user->id,
+        'purpose' => 'livestock',
+        'target_type' => 'livestock',
+        'target_id' => $livestock->id,
+        'original_name' => 'pending-livestock.jpg',
+        'source_path' => $sourcePath,
+        'status' => 'processing',
+        'expires_at' => now()->addDay(),
+    ]);
+
+    $this->actingAs($user)
+        ->from(route('admin.livestock.edit', $livestock))
+        ->delete(route('admin.livestock.images.destroy-all', $livestock))
+        ->assertRedirect(route('admin.livestock.edit', $livestock));
+
+    (new ProcessTemporaryImageUpload($upload->id))->handle();
+
+    expect($livestock->images()->count())->toBe(0)
+        ->and(TemporaryImageUpload::query()->whereKey($upload->id)->exists())->toBeFalse()
+        ->and(Storage::disk('local')->allFiles())->toBe([])
+        ->and(Storage::disk('s3')->allFiles())->toBe([]);
 });

@@ -15,11 +15,15 @@ class TemporaryImageUpload extends Model
         'id',
         'user_id',
         'purpose',
+        'target_type',
+        'target_id',
+        'target_image_id',
         'original_name',
         'source_path',
         'processed_disk',
         'processed_path',
         'small_path',
+        'result_url',
         'status',
         'error_message',
         'expires_at',
@@ -31,6 +35,8 @@ class TemporaryImageUpload extends Model
         return [
             'expires_at' => 'datetime',
             'consumed_at' => 'datetime',
+            'target_id' => 'integer',
+            'target_image_id' => 'integer',
         ];
     }
 

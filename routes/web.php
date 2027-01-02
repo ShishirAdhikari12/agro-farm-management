@@ -112,6 +112,8 @@ Route::prefix('admin')
             Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
             Route::post('products', [ProductController::class, 'store'])->name('products.store');
             Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+            Route::delete('products/{product}/images', [ProductController::class, 'destroyAllImages'])
+                ->name('products.images.destroy-all');
             Route::delete('products/{product}/images/{image}', [ProductController::class, 'destroyImage'])
                 ->scopeBindings()
                 ->name('products.images.destroy');
@@ -119,6 +121,8 @@ Route::prefix('admin')
             Route::get('livestock/create', [LivestockController::class, 'create'])->name('livestock.create');
             Route::post('livestock', [LivestockController::class, 'store'])->name('livestock.store');
             Route::delete('livestock/{livestock}', [LivestockController::class, 'destroy'])->name('livestock.destroy');
+            Route::delete('livestock/{livestock}/images', [LivestockController::class, 'destroyAllImages'])
+                ->name('livestock.images.destroy-all');
             Route::delete('livestock/{livestock}/images/{image}', [LivestockController::class, 'destroyImage'])
                 ->scopeBindings()
                 ->name('livestock.images.destroy');

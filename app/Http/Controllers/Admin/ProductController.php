@@ -233,6 +233,20 @@ class ProductController extends Controller
         return back();
     }
 
+    public function destroyAllImages(
+        Product $product,
+        TemporaryImageUploadService $uploads,
+    ): RedirectResponse {
+        $uploads->deleteAllCatalogImages('product', $product->id);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'All product images deleted.',
+        ]);
+
+        return back();
+    }
+
     /**
      * @param  list<string>  $uploadIds
      * @param  array<int, string>|null  $imageOrder

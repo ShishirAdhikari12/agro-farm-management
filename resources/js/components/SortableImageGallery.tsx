@@ -20,6 +20,7 @@ type Props = {
     onDelete: (imageId: number) => void;
     onRemove?: (token: string) => void;
     onRetry?: (token: string) => void;
+    preventPendingRemove?: boolean;
 };
 
 export default function SortableImageGallery({
@@ -28,6 +29,7 @@ export default function SortableImageGallery({
     onDelete,
     onRemove,
     onRetry,
+    preventPendingRemove = false,
 }: Props) {
     const [draggedToken, setDraggedToken] = useState<string | null>(null);
     const draggedTokenRef = useRef<string | null>(null);
@@ -91,6 +93,9 @@ export default function SortableImageGallery({
         >
             {items.map((item, index) => {
                 const existingId = item.existingId;
+                const canRemoveStaged =
+                    onRemove &&
+                    (!preventPendingRemove || item.status === 'error');
 
                 return (
                     <div key={item.token} className="flex w-36 flex-col gap-1">
@@ -184,7 +189,7 @@ export default function SortableImageGallery({
                                         className="size-3.5"
                                     />
                                 </Button>
-                            ) : onRemove ? (
+                            ) : canRemoveStaged ? (
                                 <Button
                                     type="button"
                                     size="icon"

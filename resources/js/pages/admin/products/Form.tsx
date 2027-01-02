@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ImagePlus, Star } from 'lucide-react';
+import { ImagePlus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -64,7 +64,8 @@ type Props = {
 
 export default function Form({ product, categories, seoOnly = false }: Props) {
     const [slugEdited, setSlugEdited] = useState(Boolean(product));
-    const imageUploads = useImageUploads('product');
+    const [deletingAllImages, setDeletingAllImages] = useState(false);
+    const imageUploads = useImageUploads('product', product?.id);
     const form = useForm({
         name: product?.name ?? '',
         slug: product?.slug ?? '',
@@ -115,6 +116,7 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                     ? [
                           {
                               token,
+                              existingId: upload.attachedImageId ?? undefined,
                               src: upload.processedUrl ?? upload.previewUrl,
                               alt: upload.file.name,
                               status: upload.status,
@@ -145,7 +147,15 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                     (item) => item.key === identifier,
                 );
 
-                return type === 'upload' && stagedUpload?.uploadId
+                if (type !== 'upload' || !stagedUpload) {
+                    return token;
+                }
+
+                if (stagedUpload.attachedImageId !== null) {
+                    return `existing:${stagedUpload.attachedImageId}`;
+                }
+
+                return stagedUpload.uploadId
                     ? `upload:${stagedUpload.uploadId}`
                     : token;
             }),
@@ -162,6 +172,10 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
 
     function removeImage(imageId: number) {
         if (product && window.confirm('Delete this product image?')) {
+            const attachedUploadKeys = imageUploads.items
+                .filter((item) => item.attachedImageId === imageId)
+                .map((item) => `upload:${item.key}`);
+
             router.delete(
                 productImageRoutes.destroy({
                     product: product.id,
@@ -170,10 +184,17 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                 {
                     preserveScroll: true,
                     onSuccess: () => {
+                        imageUploads.items
+                            .filter((item) => item.attachedImageId === imageId)
+                            .forEach((item) =>
+                                imageUploads.removeItem(item.key),
+                            );
                         form.setData(
                             'image_order',
                             form.data.image_order.filter(
-                                (token) => token !== `existing:${imageId}`,
+                                (token) =>
+                                    token !== `existing:${imageId}` &&
+                                    !attachedUploadKeys.includes(token),
                             ),
                         );
                     },
@@ -188,6 +209,30 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
         form.setData(
             'image_order',
             form.data.image_order.filter((item) => item !== token),
+        );
+    }
+
+    function deleteAllImages() {
+        if (
+            !product ||
+            !window.confirm(
+                'Delete all product images and cancel any uploads still processing? This cannot be undone.',
+            )
+        ) {
+            return;
+        }
+
+        router.delete(
+            productImageRoutes.destroyAll({ product: product.id }).url,
+            {
+                preserveScroll: true,
+                onStart: () => setDeletingAllImages(true),
+                onSuccess: () => {
+                    imageUploads.clear();
+                    form.setData('image_order', []);
+                },
+                onFinish: () => setDeletingAllImages(false),
+            },
         );
     }
 
@@ -353,12 +398,30 @@ export default function Form({ product, categories, seoOnly = false }: Props) {
                                         }
                                         onDelete={removeImage}
                                         onRemove={removeStagedImage}
+                                        preventPendingRemove={Boolean(product)}
                                         onRetry={(token) =>
                                             imageUploads.retry(
                                                 token.slice('upload:'.length),
                                             )
                                         }
                                     />
+                                    {product && (
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="sm"
+                                            disabled={
+                                                deletingAllImages ||
+                                                imageGalleryItems.length === 0
+                                            }
+                                            onClick={deleteAllImages}
+                                        >
+                                            <Trash2 aria-hidden="true" />
+                                            {deletingAllImages
+                                                ? 'Deleting images...'
+                                                : 'Delete all images'}
+                                        </Button>
+                                    )}
                                     <Label
                                         htmlFor="images"
                                         className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"

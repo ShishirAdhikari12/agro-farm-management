@@ -240,6 +240,20 @@ class LivestockController extends Controller
         return back();
     }
 
+    public function destroyAllImages(
+        Livestock $livestock,
+        TemporaryImageUploadService $uploads,
+    ): RedirectResponse {
+        $uploads->deleteAllCatalogImages('livestock', $livestock->id);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'All livestock images deleted.',
+        ]);
+
+        return back();
+    }
+
     /**
      * @return array<int, array{id: int, name: string}>
      */
